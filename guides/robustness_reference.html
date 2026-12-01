@@ -6,19 +6,19 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Robustness Reference &mdash; CityLearn 2.2.0 documentation</title>
+  <title>Robustness Reference &mdash; SoftCPS REC Simulator 3.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
       <link rel="stylesheet" type="text/css" href="../_static/sphinx-dropdown.css?v=995e94df" />
       <link rel="stylesheet" type="text/css" href="../_static/panels-bootstrap.min.css?v=21c0b90a" />
-      <link rel="stylesheet" type="text/css" href="../_static/citylearn.css?v=867a8231" />
+      <link rel="stylesheet" type="text/css" href="../_static/citylearn.css?v=cc618840" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=b21de401"></script>
+      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -28,7 +28,10 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Baselines" href="baselines.html" />
-    <link rel="prev" title="Multi-Community Reference" href="multi_community_reference.html" /> 
+    <link rel="prev" title="Multi-Community Reference" href="multi_community_reference.html" />
+ 
+<script src="../_static/version_switcher.js" defer></script>
+
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -40,7 +43,7 @@
           
           
           <a href="../index.html" class="icon icon-home">
-            CityLearn
+            SoftCPS REC Simulator
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -50,17 +53,21 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+
               <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Your first simulation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../overview/index.html">Core concepts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Features and configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="migration.html">Moving an existing project to CityLearn v3</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Configure and run</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="running_simulations.html">Running Simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataset_catalogue.html">Dataset catalogue</a></li>
 <li class="toctree-l1"><a class="reference internal" href="schema_reference.html">Schema Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="schema_full_reference.html">Full Reference Schema</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dataset_reference.html">Dataset Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="portugal_rec_datasets.html">Portugal REC Datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_unit_contract.html">Data Unit Contract</a></li>
@@ -84,34 +91,49 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="baselines.html">Baselines</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../kpis.html">KPIs</a></li>
-<li class="toctree-l1"><a class="reference internal" href="scorecard.html">How to read the scorecard</a></li>
-<li class="toctree-l1"><a class="reference internal" href="scorecard_kpi_names.html">Default scorecard KPI names</a></li>
-<li class="toctree-l1"><a class="reference internal" href="kpis_reference.html">KPIs Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="KPI_V2_TREE.html">KPI v2 Naming Tree</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Visualize</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../ui.html">CityLearn UI</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">Concepts and tutorials</span></p>
+<p class="caption" role="heading"><span class="caption-text">Tutorials and reference</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../overview/index.html">Core concepts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../usage/index.html">Examples and tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../cli.html">Command Line Interface</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../api/modules.html">Python API</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../citylearn_challenge/index.html">The CityLearn Challenge</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../python_api.html">Python API</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../publications.html">Publications and applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../references.html">References</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="migration.html">Moving an existing project to CityLearn v3</a></li>
 <li class="toctree-l1"><a class="reference internal" href="validation.html">Validation and performance</a></li>
 <li class="toctree-l1"><a class="reference internal" href="developer_guide.html">Developer Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="publishing.html">Publishing Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="releases.html">Releases</a></li>
 <li class="toctree-l1"><a class="reference internal" href="releases_archive.html">Earlier releases</a></li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Detailed audits</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="independent_balance_audit.html">Independent balance audit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="energy_provenance.html">Energy provenance and carbon accounting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ev_departure_audit.html">EV departure audit: information quality and observed service</a></li>
+<li class="toctree-l1"><a class="reference internal" href="deferrable_service_audit.html">Deferrable appliance service audit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="kpi_family_audit.html">Auditing demand response, thermal service and equity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="temporal_reproducibility.html">Temporal coherence and reproducibility</a></li>
+<li class="toctree-l1"><a class="reference internal" href="experiment_comparisons.html">Paired comparisons and reference interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="long_run_validation.html">Continuous campaign and resource evidence</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">History</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citylearn_challenge/index.html">The CityLearn Challenge</a></li>
+</ul>
+
+<div id="citylearn-sidebar-versions" class="citylearn-sidebar-versions" hidden>
+  <p class="caption" role="heading"><span class="caption-text">Other versions</span></p>
+  <ul id="citylearn-version-list"></ul>
+</div>
 
         </div>
       </div>
@@ -119,7 +141,7 @@
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">CityLearn</a>
+          <a href="../index.html">SoftCPS REC Simulator</a>
       </nav>
 
       <div class="wy-nav-content">
@@ -136,6 +158,15 @@
   <hr/>
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+<div class="admonition note citylearn-version-note" role="note">
+  <p><span class="citylearn-version-switcher" hidden>Version:
+  <select id="citylearn-version-select" data-release="true"
+          aria-label="Documentation version" style="margin-right: 1em;"></select></span>
+  This is the documentation of CityLearn 3.0.0<span id="citylearn-version-badge"></span>. Use the version
+  selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
+  development documentation (<code>dev</code>).</p>
+</div>
+
            <div itemprop="articleBody">
              
   <section id="robustness-reference">
@@ -153,11 +184,15 @@
 <span class="w">    </span><span class="nt">"forecasts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
 <span class="w">    </span><span class="nt">"actions"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">},</span>
 <span class="w">    </span><span class="nt">"assets"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"agent_observation_contract"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"known_faults"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"features"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">events_file</span></code> may be CSV or Parquet and is resolved relative to the dataset root.</p>
+<p><code class="docutils literal notranslate"><span class="pre">events_file</span></code> may be CSV or Parquet and is resolved relative to the dataset root. <code class="docutils literal notranslate"><span class="pre">agent_observation_contract.mode</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">&quot;known_faults&quot;</span></code> (the agent receives <code class="docutils literal notranslate"><span class="pre">observations[&quot;meta&quot;][&quot;robustness&quot;]</span></code> and <code class="docutils literal notranslate"><span class="pre">observations[&quot;meta&quot;][&quot;runtime_status&quot;]</span></code> when enabled). Under <code class="docutils literal notranslate"><span class="pre">&quot;hidden_faults&quot;</span></code> (entity interface only), <code class="docutils literal notranslate"><span class="pre">robustness</span></code> and <code class="docutils literal notranslate"><span class="pre">runtime_status</span></code> metadata are withheld and every entity feature not listed in <code class="docutils literal notranslate"><span class="pre">agent_observation_contract.features</span></code> is masked to <code class="docutils literal notranslate"><span class="pre">-9999.0</span></code> (see <a class="reference internal" href="schema_reference.html#robustness"><span class="std std-ref">Schema Reference: Robustness</span></a>).</p>
 </section>
 <section id="events-file">
 <h2>Events File<a class="headerlink" href="#events-file" title="Link to this heading"></a></h2>
@@ -222,6 +257,10 @@
 </tbody>
 </table>
 <p>Observation and forecast corruption is agent-facing only. Rewards, physical KPIs and demand-response settlement still use the real simulator state. Action and asset-control events change the action effectively applied, so they can change physics and normal KPIs.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">observation</span></code> events in <code class="docutils literal notranslate"><span class="pre">noise</span></code>, <code class="docutils literal notranslate"><span class="pre">bias</span></code> and <code class="docutils literal notranslate"><span class="pre">clip</span></code> modes, sentinel-bearing channels currently reporting <code class="docutils literal notranslate"><span class="pre">UNAVAILABLE_SENTINEL</span></code> (<code class="docutils literal notranslate"><span class="pre">-1.0</span></code>) keep <code class="docutils literal notranslate"><span class="pre">-1.0</span></code> untouched so unavailable telemetry such as disconnected EV states or idle deferrable countdowns is never perturbed or clipped into valid physical readings. Signed channels without a <code class="docutils literal notranslate"><span class="pre">-1.0</span></code> sentinel (including <code class="docutils literal notranslate"><span class="pre">dr_baseline_power_kw</span></code>, whose validity is reported separately via <code class="docutils literal notranslate"><span class="pre">dr_baseline_valid</span></code>) are perturbed normally even when their physical value equals <code class="docutils literal notranslate"><span class="pre">-1.0</span></code>. Explicit <code class="docutils literal notranslate"><span class="pre">missing</span></code> observation events and <code class="docutils literal notranslate"><span class="pre">asset</span></code> <code class="docutils literal notranslate"><span class="pre">unavailable</span></code> events still overwrite sentinel-bearing channels with <code class="docutils literal notranslate"><span class="pre">replacement_value</span></code>, while <code class="docutils literal notranslate"><span class="pre">stuck</span></code> mode latches the active value cleanly.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">action</span></code> events, <code class="docutils literal notranslate"><span class="pre">dropout</span></code> and <code class="docutils literal notranslate"><span class="pre">stuck</span></code> hold the last applied setpoint received before the fault started (defaulting to <code class="docutils literal notranslate"><span class="pre">0.0</span></code> only when no prior command was applied in the episode), so an affected charger or storage asset keeps operating at its pre-fault setpoint and continues to occupy the site’s shared electrical limits until communication recovers or local protection intervenes. In contrast, <code class="docutils literal notranslate"><span class="pre">asset</span></code> events in <code class="docutils literal notranslate"><span class="pre">unavailable</span></code> mode take the physical asset offline and force its applied control action to <code class="docutils literal notranslate"><span class="pre">0.0</span></code>, taking precedence over any concurrent action-channel event.</p>
+<p>The baselines in <code class="docutils literal notranslate"><span class="pre">citylearn.agents.baseline</span></code> read entity observations under both interfaces. Under the flat interface, <code class="docutils literal notranslate"><span class="pre">predict(observations)</span></code> applies the step’s observation events to those entity observations as the entity interface does, so a baseline run as a controller takes the same actions under both interfaces. This draws from no random stream (noise is a function of <code class="docutils literal notranslate"><span class="pre">random_seed</span></code>, the event, the step and the target), records nothing in the robustness history or KPIs and leaves the flat observations unchanged. When robustness is enabled, the native business-as-usual sidecar of <code class="docutils literal notranslate"><span class="pre">evaluate_v2()</span></code> also receives the environment’s robustness observation view at every step (as well as its action and asset faults), matching an external <code class="docutils literal notranslate"><span class="pre">BusinessAsUsualAgent(env)</span></code> rollout on the same scenario.</p>
+<p>An escalator action (flat interface only) is a <code class="docutils literal notranslate"><span class="pre">building</span></code> target whose <code class="docutils literal notranslate"><span class="pre">target_feature</span></code> is the action name, <code class="docutils literal notranslate"><span class="pre">escalator_&lt;id&gt;</span></code>; an <code class="docutils literal notranslate"><span class="pre">action</span></code> event on it changes the state requested from that escalator.</p>
 <p>A PV array has no action. An <code class="docutils literal notranslate"><span class="pre">asset</span></code> event on a <code class="docutils literal notranslate"><span class="pre">pv</span></code> target with <code class="docutils literal notranslate"><span class="pre">target_feature</span></code> <code class="docutils literal notranslate"><span class="pre">control</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> takes the array out of service: it generates nothing during the event, so net consumption, cost, emissions, energy provenance and PV KPIs all use zero generation for those steps. The business-as-usual reference sees the same outage. With <code class="docutils literal notranslate"><span class="pre">telemetry</span></code> only the PV keeps generating and only its observations are hidden.</p>
 </section>
 <section id="validation-and-composition">
@@ -277,7 +316,7 @@ without permitting clean alternate measurements or diagnostic labels.</p>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>This adds district features for active state, previous-step corruption counts and active asset outages. Lightweight metadata is also exposed in <code class="docutils literal notranslate"><span class="pre">observations[&quot;meta&quot;][&quot;robustness&quot;]</span></code>.</p>
+<p>This adds district features for active state, previous-step corruption counts and active asset outages. Lightweight metadata is also exposed in <code class="docutils literal notranslate"><span class="pre">observations[&quot;meta&quot;][&quot;robustness&quot;]</span></code> and <code class="docutils literal notranslate"><span class="pre">observations[&quot;meta&quot;][&quot;runtime_status&quot;]</span></code>. Under <code class="docutils literal notranslate"><span class="pre">known_faults</span></code>, agent-facing <code class="docutils literal notranslate"><span class="pre">runtime_status[&quot;active_events&quot;]</span></code> records expose <code class="docutils literal notranslate"><span class="pre">start_time_step</span></code> and <code class="docutils literal notranslate"><span class="pre">active_duration_steps</span></code> but withhold <code class="docutils literal notranslate"><span class="pre">end_time_step</span></code> so future fault recovery times are never leaked to controllers; internal event tracking retains <code class="docutils literal notranslate"><span class="pre">end_time_step</span></code> for execution, history and audits.</p>
 </section>
 <section id="kpis">
 <h2>KPIs<a class="headerlink" href="#kpis" title="Link to this heading"></a></h2>
@@ -319,6 +358,7 @@ See <a class="reference internal" href="experiment_comparisons.html"><span class
 
            </div>
           </div>
+
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="multi_community_reference.html" class="btn btn-neutral float-left" title="Multi-Community Reference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="baselines.html" class="btn btn-neutral float-right" title="Baselines" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
@@ -327,7 +367,7 @@ See <a class="reference internal" href="experiment_comparisons.html"><span class
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2023, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy.</p>
+    <p>&#169; Copyright 2023-2026, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

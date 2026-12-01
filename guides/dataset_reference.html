@@ -6,19 +6,19 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dataset Reference &mdash; CityLearn 2.2.0 documentation</title>
+  <title>Dataset Reference &mdash; SoftCPS REC Simulator 3.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
       <link rel="stylesheet" type="text/css" href="../_static/sphinx-dropdown.css?v=995e94df" />
       <link rel="stylesheet" type="text/css" href="../_static/panels-bootstrap.min.css?v=21c0b90a" />
-      <link rel="stylesheet" type="text/css" href="../_static/citylearn.css?v=867a8231" />
+      <link rel="stylesheet" type="text/css" href="../_static/citylearn.css?v=cc618840" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=b21de401"></script>
+      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -28,7 +28,10 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Portugal REC Datasets" href="portugal_rec_datasets.html" />
-    <link rel="prev" title="Schema Reference" href="schema_reference.html" /> 
+    <link rel="prev" title="Full Reference Schema" href="schema_full_reference.html" />
+ 
+<script src="../_static/version_switcher.js" defer></script>
+
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -40,7 +43,7 @@
           
           
           <a href="../index.html" class="icon icon-home">
-            CityLearn
+            SoftCPS REC Simulator
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -50,17 +53,21 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+
               <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Your first simulation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../overview/index.html">Core concepts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Features and configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="migration.html">Moving an existing project to CityLearn v3</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Configure and run</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="running_simulations.html">Running Simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataset_catalogue.html">Dataset catalogue</a></li>
 <li class="toctree-l1"><a class="reference internal" href="schema_reference.html">Schema Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="schema_full_reference.html">Full Reference Schema</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Dataset Reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#supported-file-formats">Supported File Formats</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#public-datasets-and-local-data">Public datasets and local data</a></li>
@@ -68,7 +75,10 @@
 <li class="toctree-l2"><a class="reference internal" href="#unit-contract">Unit Contract</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#energy-simulation-columns"><code class="docutils literal notranslate"><span class="pre">energy_simulation</span></code> Columns</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#weather-pricing-and-carbon-files">Weather, Pricing and Carbon Files</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#charger-simulation-columns">Charger Simulation Columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#charger-simulation-columns">Charger Simulation Columns</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#soc-unit">SOC unit</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#entity-observation-bundles-in-packaged-datasets">Entity Observation Bundles in Packaged Datasets</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#demand-response-request-files">Demand Response Request Files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#robustness-event-files">Robustness Event Files</a></li>
@@ -99,34 +109,49 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="baselines.html">Baselines</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../kpis.html">KPIs</a></li>
-<li class="toctree-l1"><a class="reference internal" href="scorecard.html">How to read the scorecard</a></li>
-<li class="toctree-l1"><a class="reference internal" href="scorecard_kpi_names.html">Default scorecard KPI names</a></li>
-<li class="toctree-l1"><a class="reference internal" href="kpis_reference.html">KPIs Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="KPI_V2_TREE.html">KPI v2 Naming Tree</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Visualize</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../ui.html">CityLearn UI</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">Concepts and tutorials</span></p>
+<p class="caption" role="heading"><span class="caption-text">Tutorials and reference</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../overview/index.html">Core concepts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../usage/index.html">Examples and tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../cli.html">Command Line Interface</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../api/modules.html">Python API</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../citylearn_challenge/index.html">The CityLearn Challenge</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../python_api.html">Python API</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../publications.html">Publications and applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../references.html">References</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="migration.html">Moving an existing project to CityLearn v3</a></li>
 <li class="toctree-l1"><a class="reference internal" href="validation.html">Validation and performance</a></li>
 <li class="toctree-l1"><a class="reference internal" href="developer_guide.html">Developer Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="publishing.html">Publishing Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="releases.html">Releases</a></li>
 <li class="toctree-l1"><a class="reference internal" href="releases_archive.html">Earlier releases</a></li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Detailed audits</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="independent_balance_audit.html">Independent balance audit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="energy_provenance.html">Energy provenance and carbon accounting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ev_departure_audit.html">EV departure audit: information quality and observed service</a></li>
+<li class="toctree-l1"><a class="reference internal" href="deferrable_service_audit.html">Deferrable appliance service audit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="kpi_family_audit.html">Auditing demand response, thermal service and equity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="temporal_reproducibility.html">Temporal coherence and reproducibility</a></li>
+<li class="toctree-l1"><a class="reference internal" href="experiment_comparisons.html">Paired comparisons and reference interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="long_run_validation.html">Continuous campaign and resource evidence</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">History</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citylearn_challenge/index.html">The CityLearn Challenge</a></li>
+</ul>
+
+<div id="citylearn-sidebar-versions" class="citylearn-sidebar-versions" hidden>
+  <p class="caption" role="heading"><span class="caption-text">Other versions</span></p>
+  <ul id="citylearn-version-list"></ul>
+</div>
 
         </div>
       </div>
@@ -134,7 +159,7 @@
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">CityLearn</a>
+          <a href="../index.html">SoftCPS REC Simulator</a>
       </nav>
 
       <div class="wy-nav-content">
@@ -151,6 +176,15 @@
   <hr/>
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+<div class="admonition note citylearn-version-note" role="note">
+  <p><span class="citylearn-version-switcher" hidden>Version:
+  <select id="citylearn-version-select" data-release="true"
+          aria-label="Documentation version" style="margin-right: 1em;"></select></span>
+  This is the documentation of CityLearn 3.0.0<span id="citylearn-version-badge"></span>. Use the version
+  selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
+  development documentation (<code>dev</code>).</p>
+</div>
+
            <div itemprop="articleBody">
              
   <section id="dataset-reference">
@@ -183,12 +217,22 @@
 </section>
 <section id="public-datasets-and-local-data">
 <h2>Public datasets and local data<a class="headerlink" href="#public-datasets-and-local-data" title="Link to this heading"></a></h2>
-<p>Resolve available names with <code class="docutils literal notranslate"><span class="pre">DataSet().get_dataset_names()</span></code> or use the CLI after
+<p>Resolve all 36 packaged public dataset names with <code class="docutils literal notranslate"><span class="pre">DataSet().get_dataset_names()</span></code> (the authoritative catalogue of bundled challenge, neighbourhood, three-phase, DR, robustness and Portugal REC datasets) or use the CLI after
 installing its dependencies. Pass a dataset name to <code class="docutils literal notranslate"><span class="pre">CityLearnEnv</span></code> for automatic
 download and caching, or pass your own local <code class="docutils literal notranslate"><span class="pre">schema.json</span></code> path. Use
 <code class="docutils literal notranslate"><span class="pre">offline=True</span></code> with locally available files to disable network fallbacks.
+<code class="docutils literal notranslate"><span class="pre">CITYLEARN_OFFLINE=1</span></code> makes offline mode the default of <code class="docutils literal notranslate"><span class="pre">DataSet</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CityLearnEnv</span></code>, and <code class="docutils literal notranslate"><span class="pre">CITYLEARN_DATASET_GITHUB_ACCOUNT</span></code>, <code class="docutils literal notranslate"><span class="pre">CITYLEARN_DATASET_REPOSITORY</span></code>
+and <code class="docutils literal notranslate"><span class="pre">CITYLEARN_DATASET_TAG</span></code> choose where <code class="docutils literal notranslate"><span class="pre">DataSet</span></code> downloads from. Each object reads
+them when it is created; explicit arguments take precedence.
 Each first download uses two GitHub API requests; anonymous clients get 60 per
-hour. Set <code class="docutils literal notranslate"><span class="pre">CITYLEARN_GITHUB_TOKEN</span></code> or <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code> to raise that limit.</p>
+hour. Set <code class="docutils literal notranslate"><span class="pre">CITYLEARN_GITHUB_TOKEN</span></code> or <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code> to raise that limit.
+A cached dataset is used only when its <code class="docutils literal notranslate"><span class="pre">schema.json</span></code> and every input file the
+schema loads exist: the files of the buildings that load and the event, tariff
+and calendar files. A complete local copy is cached under the digest of its files, so a
+copy made from other files is never read, and a copy in use is never replaced. Without a
+local copy, an incomplete cached download is replaced in one step by a new download;
+offline without a complete copy, <code class="docutils literal notranslate"><span class="pre">OfflineDataError</span></code> names the missing files.</p>
 <p>The <a class="reference internal" href="portugal_rec_datasets.html"><span class="std std-doc">Portugal REC datasets</span></a> provide four 15-minute
 communities of 4 to 100 members, each with evaluation scenarios.</p>
 </section>
@@ -221,7 +265,7 @@ in the <a class="reference internal" href="migration.html#upgrade-from-softcps-2
 <td class="text-right"><p>kW</p></td>
 </tr>
 <tr class="row-even"><td><p>EV required/estimated SOC in charger files</p></td>
-<td class="text-right"><p>percent in the raw file, converted to ratio internally</p></td>
+<td class="text-right"><p>percent or ratio, one unit per column (see <a class="reference internal" href="#soc-unit"><span class="std std-ref">SOC unit</span></a>), converted to ratio internally</p></td>
 </tr>
 <tr class="row-odd"><td><p>Prices</p></td>
 <td class="text-right"><p>currency/kWh</p></td>
@@ -272,12 +316,12 @@ kW = kWh_per_step * 3600 / seconds_per_time_step
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hour</span></code></p></td>
 <td class="text-right"><p>yes</p></td>
 <td class="text-right"><p>1-24</p></td>
-<td><p>Hour.</p></td>
+<td><p>Hour; hour 1 starts at 00:00 and hour 24 at 23:00. Exported timestamps, the evaluation window and the calendar observations read it this way (<a class="reference internal" href="running_simulations.html#exported-timestamps"><span class="std std-ref">Exported timestamps</span></a>).</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">day_type</span></code></p></td>
 <td class="text-right"><p>yes</p></td>
 <td class="text-right"><p>1-8</p></td>
-<td><p>Day of week or special day.</p></td>
+<td><p>Day of week, 1 Monday to 7 Sunday, or 8 for a holiday or special day.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">minutes</span></code></p></td>
 <td class="text-right"><p>recommended sub-hour</p></td>
@@ -420,7 +464,7 @@ kW = kWh_per_step * 3600 / seconds_per_time_step
 <td><p>Steps until departure. Internal default <code class="docutils literal notranslate"><span class="pre">-1</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">electric_vehicle_required_soc_departure</span></code></p></td>
-<td class="text-right"><p>percent</p></td>
+<td class="text-right"><p>percent or ratio</p></td>
 <td><p>Required departure SOC. Converted to ratio.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">electric_vehicle_estimated_arrival_time</span></code></p></td>
@@ -428,8 +472,8 @@ kW = kWh_per_step * 3600 / seconds_per_time_step
 <td><p>Steps until arrival. Internal default <code class="docutils literal notranslate"><span class="pre">-1</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">electric_vehicle_estimated_soc_arrival</span></code></p></td>
-<td class="text-right"><p>percent</p></td>
-<td><p>Estimated arrival SOC on the incoming (state 2) rows. Converted to ratio. At connection the EV starts from the latest estimate on the row just before it and the contiguous incoming rows of the same EV and session before that row, usually the last incoming row. The lookup does not pass an away (state 3) row, another EV or a change of <code class="docutils literal notranslate"><span class="pre">electric_vehicle_session_id</span></code>. Without such an estimate the EV starts from the estimate on its connection row, if any, and otherwise keeps its simulated SOC. The KPI and departure-audit arrival references use the same value.</p></td>
+<td class="text-right"><p>percent or ratio</p></td>
+<td><p>Estimated arrival SOC on the incoming (state 2) rows. Converted to ratio. At connection the EV starts from the latest estimate on the row just before it and the contiguous incoming rows of the same EV and session before that row, usually the last incoming row. The lookup does not pass an away (state 3) row, another EV or a change of <code class="docutils literal notranslate"><span class="pre">electric_vehicle_session_id</span></code>. Without such an estimate the EV starts from the estimate on its connection row, if any, and otherwise keeps its simulated SOC. The KPI and departure-audit arrival references use the same value. The SOC is a fraction of the nominal capacity; after degradation the EV stores at most its degraded capacity.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">electric_vehicle_current_soc</span></code></p></td>
 <td class="text-right"><p>percent or ratio</p></td>
@@ -438,10 +482,25 @@ kW = kWh_per_step * 3600 / seconds_per_time_step
 </tbody>
 </table>
 <p>For sub-hourly datasets, countdown fields must be expressed in timesteps at the dataset resolution. Example: 1 hour at 15s is 240 steps.</p>
+<section id="soc-unit">
+<h3>SOC unit<a class="headerlink" href="#soc-unit" title="Link to this heading"></a></h3>
+<p>Each SOC column of a charger file has one unit. Under physics version 2 it is decided once from the
+whole column of the file, not only the simulation window: the column is in percent if any of its
+values is above 1 (a rounding margin of 1e-6 is allowed, so <code class="docutils literal notranslate"><span class="pre">1.0000000000000013</span></code> in a ratio column
+stays a ratio), and in ratio otherwise. In a percent column a value of 1 is therefore 1 %. Negative
+values and blanks are missing. The columns are decided separately, so <code class="docutils literal notranslate"><span class="pre">electric_vehicle_current_soc</span></code>
+may be in ratio while the targets are in percent. A column whose values are all between 0 and 1 is
+read as ratio; declare <code class="docutils literal notranslate"><span class="pre">&quot;soc_unit&quot;:</span> <span class="pre">&quot;percent&quot;</span></code> on the charger in the schema if such a file is in
+percent (the declared unit applies to all its SOC columns). A column read as percent that also
+holds values between 0 and 1 gives a warning, since one stray value above 1 in a ratio column would
+turn 0.3 into 0.3 %. CityLearn 3.6.0 decided the unit value by value: a value in [0, 1] was a ratio and
+a value above 1 a percentage, so 1 (1 %) in a percent file was read as 100 %
+(<a class="reference external" href="https://github.com/citylearn-project/CityLearn/issues/368">#368</a>).</p>
+</section>
 </section>
 <section id="entity-observation-bundles-in-packaged-datasets">
 <h2>Entity Observation Bundles in Packaged Datasets<a class="headerlink" href="#entity-observation-bundles-in-packaged-datasets" title="Link to this heading"></a></h2>
-<p>The packaged 15-second entity datasets and <code class="docutils literal notranslate"><span class="pre">citylearn_challenge_2022_phase_all_plus_evs</span></code> opt in to all entity observation bundles:</p>
+<p>The packaged 15-second entity demos and <code class="docutils literal notranslate"><span class="pre">citylearn_challenge_2022_phase_all_plus_evs</span></code> enable the six core operational, forecast, temporal and action-feedback bundles (<code class="docutils literal notranslate"><span class="pre">entity_core_electrical</span></code>, <code class="docutils literal notranslate"><span class="pre">entity_community_operational</span></code>, <code class="docutils literal notranslate"><span class="pre">entity_forecasts_existing</span></code>, <code class="docutils literal notranslate"><span class="pre">entity_forecasts_derived</span></code>, <code class="docutils literal notranslate"><span class="pre">entity_temporal_derived</span></code> and <code class="docutils literal notranslate"><span class="pre">entity_action_feedback</span></code>). Optional service bundles are enabled only in matching scenarios (<code class="docutils literal notranslate"><span class="pre">entity_demand_response</span></code> in <code class="docutils literal notranslate"><span class="pre">*_demand_response</span></code> and <code class="docutils literal notranslate"><span class="pre">pt_rec_{30,100}</span></code>; <code class="docutils literal notranslate"><span class="pre">entity_robustness</span></code> in <code class="docutils literal notranslate"><span class="pre">*_robustness</span></code>; <code class="docutils literal notranslate"><span class="pre">citylearn_three_phase_electrical_service_demo</span></code> declares no <code class="docutils literal notranslate"><span class="pre">observation_bundles</span></code>):</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Bundle</p></th>
@@ -462,13 +521,13 @@ kW = kWh_per_step * 3600 / seconds_per_time_step
 <td><p>Compact point forecasts; the annual REC suite uses causal daily persistence for load/PV and publication-aware OMIE prices.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">entity_temporal_derived</span></code></p></td>
-<td><p>Robust calendar and short lag features.</p></td>
+<td><p>3-step rolling net-energy means (<code class="docutils literal notranslate"><span class="pre">district</span></code> and <code class="docutils literal notranslate"><span class="pre">building</span></code>) and cyclical calendar features (<code class="docutils literal notranslate"><span class="pre">district</span></code> only).</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">entity_action_feedback</span></code></p></td>
 <td><p>Requested, limited and applied action feedback with clipping reasons.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">entity_demand_response</span></code></p></td>
-<td><p>Current district demand-response request, baseline and previous delivery/shortfall.</p></td>
+<td><p>Current district demand-response request, baseline (<code class="docutils literal notranslate"><span class="pre">dr_baseline_power_kw</span></code> with <code class="docutils literal notranslate"><span class="pre">dr_baseline_valid</span></code>) and previous delivery/shortfall.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">entity_robustness</span></code></p></td>
 <td><p>Active robustness state and previous-step corruption counters.</p></td>
@@ -642,25 +701,29 @@ kW = kWh_per_step * 3600 / seconds_per_time_step
 <td class="text-right"><p>string</p></td>
 <td><p>Reference to the profile catalog.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">earliest_start_time_step</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">announced_time_step</span></code></p></td>
+<td class="text-right"><p>global timestep</p></td>
+<td><p>Optional. Step at which the request becomes visible in observations (defaults to <code class="docutils literal notranslate"><span class="pre">earliest_start_time_step</span></code>; must satisfy <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">announced_time_step</span> <span class="pre">&lt;=</span> <span class="pre">earliest_start_time_step</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">earliest_start_time_step</span></code></p></td>
 <td class="text-right"><p>global timestep</p></td>
 <td><p>First allowed start.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">latest_start_time_step</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">latest_start_time_step</span></code></p></td>
 <td class="text-right"><p>global timestep</p></td>
 <td><p>Last allowed start.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">deadline_time_step</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">deadline_time_step</span></code></p></td>
 <td class="text-right"><p>global timestep</p></td>
 <td><p>Completion deadline.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">priority</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">priority</span></code></p></td>
 <td class="text-right"><p>ratio</p></td>
-<td><p>Priority 0-1, clipped.</p></td>
+<td><p>Priority 0-1, clipped (observational-only; not enforced by the simulator).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">must_run</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">must_run</span></code></p></td>
 <td class="text-right"><p>bool</p></td>
-<td><p>Mandatory request flag.</p></td>
+<td><p>Mandatory request flag (observational-only; not enforced by the simulator).</p></td>
 </tr>
 </tbody>
 </table>
@@ -833,15 +896,16 @@ energy changes independently of the battery’s internal initial-energy helper.<
 
            </div>
           </div>
+
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="schema_reference.html" class="btn btn-neutral float-left" title="Schema Reference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="schema_full_reference.html" class="btn btn-neutral float-left" title="Full Reference Schema" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="portugal_rec_datasets.html" class="btn btn-neutral float-right" title="Portugal REC Datasets" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2023, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy.</p>
+    <p>&#169; Copyright 2023-2026, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

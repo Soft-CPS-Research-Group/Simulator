@@ -6,19 +6,19 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>citylearn package &mdash; CityLearn 2.2.0 documentation</title>
+  <title>citylearn package &mdash; SoftCPS REC Simulator 3.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
       <link rel="stylesheet" type="text/css" href="../_static/sphinx-dropdown.css?v=995e94df" />
       <link rel="stylesheet" type="text/css" href="../_static/panels-bootstrap.min.css?v=21c0b90a" />
-      <link rel="stylesheet" type="text/css" href="../_static/citylearn.css?v=867a8231" />
+      <link rel="stylesheet" type="text/css" href="../_static/citylearn.css?v=cc618840" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=b21de401"></script>
+      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -28,7 +28,10 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="citylearn.agents package" href="citylearn.agents.html" />
-    <link rel="prev" title="citylearn" href="modules.html" /> 
+    <link rel="prev" title="citylearn" href="modules.html" />
+ 
+<script src="../_static/version_switcher.js" defer></script>
+
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -40,7 +43,7 @@
           
           
           <a href="../index.html" class="icon icon-home">
-            CityLearn
+            SoftCPS REC Simulator
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -50,17 +53,21 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+
               <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Your first simulation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../overview/index.html">Core concepts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/features.html">Features and configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/migration.html">Moving an existing project to CityLearn v3</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Configure and run</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../guides/running_simulations.html">Running Simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/dataset_catalogue.html">Dataset catalogue</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/schema_reference.html">Schema Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/schema_full_reference.html">Full Reference Schema</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/dataset_reference.html">Dataset Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/portugal_rec_datasets.html">Portugal REC Datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/data_unit_contract.html">Data Unit Contract</a></li>
@@ -74,68 +81,59 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../guides/baselines.html">Baselines</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../kpis.html">KPIs</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/scorecard.html">How to read the scorecard</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/scorecard_kpi_names.html">Default scorecard KPI names</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/kpis_reference.html">KPIs Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../guides/KPI_V2_TREE.html">KPI v2 Naming Tree</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Visualize</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../ui.html">CityLearn UI</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">Concepts and tutorials</span></p>
+<p class="caption" role="heading"><span class="caption-text">Tutorials and reference</span></p>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../overview/index.html">Core concepts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../usage/index.html">Examples and tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../cli.html">Command Line Interface</a></li>
-<li class="toctree-l1 current"><a class="reference internal" href="modules.html">Python API</a><ul class="current">
-<li class="toctree-l2 current"><a class="current reference internal" href="#">citylearn package</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#subpackages">Subpackages</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.agents.html">citylearn.agents package</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.end_use_load_profiles.html">citylearn.end_use_load_profiles package</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.html">citylearn.internal package</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.utils.html">citylearn.utils package</a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="#submodules">Submodules</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.base.html">citylearn.base module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.building.html">citylearn.building module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.citylearn.html">citylearn.citylearn module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.community_dataset.html">citylearn.community_dataset module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.cost_function.html">citylearn.cost_function module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.data.html">citylearn.data module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.dynamics.html">citylearn.dynamics module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.electric_vehicle.html">citylearn.electric_vehicle module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.electric_vehicle_charger.html">citylearn.electric_vehicle_charger module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.energy_model.html">citylearn.energy_model module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.exporter.html">citylearn.exporter module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.multi_community.html">citylearn.multi_community module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.occupant.html">citylearn.occupant module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.power_outage.html">citylearn.power_outage module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.preprocessing.html">citylearn.preprocessing module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.reward_function.html">citylearn.reward_function module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.rl.html">citylearn.rl module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.utilities.html">citylearn.utilities module</a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.wrappers.html">citylearn.wrappers module</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../python_api.html">Python API</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="modules.html">All modules</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#">citylearn package</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#subpackages">Subpackages</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#submodules">Submodules</a></li>
 </ul>
 </li>
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../citylearn_challenge/index.html">The CityLearn Challenge</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../publications.html">Publications and applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../references.html">References</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/migration.html">Moving an existing project to CityLearn v3</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/validation.html">Validation and performance</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/developer_guide.html">Developer Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/publishing.html">Publishing Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/releases.html">Releases</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../guides/releases_archive.html">Earlier releases</a></li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Detailed audits</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../guides/independent_balance_audit.html">Independent balance audit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/energy_provenance.html">Energy provenance and carbon accounting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/ev_departure_audit.html">EV departure audit: information quality and observed service</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/deferrable_service_audit.html">Deferrable appliance service audit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/kpi_family_audit.html">Auditing demand response, thermal service and equity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/temporal_reproducibility.html">Temporal coherence and reproducibility</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/experiment_comparisons.html">Paired comparisons and reference interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/long_run_validation.html">Continuous campaign and resource evidence</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">History</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citylearn_challenge/index.html">The CityLearn Challenge</a></li>
+</ul>
+
+<div id="citylearn-sidebar-versions" class="citylearn-sidebar-versions" hidden>
+  <p class="caption" role="heading"><span class="caption-text">Other versions</span></p>
+  <ul id="citylearn-version-list"></ul>
+</div>
 
         </div>
       </div>
@@ -143,7 +141,7 @@
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">CityLearn</a>
+          <a href="../index.html">SoftCPS REC Simulator</a>
       </nav>
 
       <div class="wy-nav-content">
@@ -151,6 +149,7 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../python_api.html">Python API</a></li>
           <li class="breadcrumb-item"><a href="modules.html">citylearn</a></li>
       <li class="breadcrumb-item active">citylearn package</li>
       <li class="wy-breadcrumbs-aside">
@@ -160,6 +159,15 @@
   <hr/>
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+<div class="admonition note citylearn-version-note" role="note">
+  <p><span class="citylearn-version-switcher" hidden>Version:
+  <select id="citylearn-version-select" data-release="true"
+          aria-label="Documentation version" style="margin-right: 1em;"></select></span>
+  This is the documentation of CityLearn 3.0.0<span id="citylearn-version-badge"></span>. Use the version
+  selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
+  development documentation (<code>dev</code>).</p>
+</div>
+
            <div itemprop="articleBody">
              
   <section id="module-citylearn">
@@ -172,8 +180,10 @@
 <li class="toctree-l2"><a class="reference internal" href="citylearn.agents.html#submodules">Submodules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.agents.base.html">citylearn.agents.base module</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="citylearn.agents.base.html#citylearn.agents.base.Agent"><code class="docutils literal notranslate"><span class="pre">Agent</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.agents.base.html#citylearn.agents.base.BaselineAgent"><code class="docutils literal notranslate"><span class="pre">BaselineAgent</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="citylearn.agents.base.html#citylearn.agents.base.NoControlAgent"><code class="docutils literal notranslate"><span class="pre">NoControlAgent</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="citylearn.agents.base.html#citylearn.agents.base.get_env_attr"><code class="docutils literal notranslate"><span class="pre">get_env_attr()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="citylearn.agents.base.html#citylearn.agents.base.is_entity_interface"><code class="docutils literal notranslate"><span class="pre">is_entity_interface()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="citylearn.agents.base.html#citylearn.agents.base.require_flat_interface"><code class="docutils literal notranslate"><span class="pre">require_flat_interface()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.agents.baseline.html">citylearn.agents.baseline module</a><ul>
@@ -181,7 +191,7 @@
 <li class="toctree-l4"><a class="reference internal" href="citylearn.agents.baseline.html#citylearn.agents.baseline.RBCBasicPolicy"><code class="docutils literal notranslate"><span class="pre">RBCBasicPolicy</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="citylearn.agents.baseline.html#citylearn.agents.baseline.RBCCommunityPolicy"><code class="docutils literal notranslate"><span class="pre">RBCCommunityPolicy</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="citylearn.agents.baseline.html#citylearn.agents.baseline.RBCSmartPolicy"><code class="docutils literal notranslate"><span class="pre">RBCSmartPolicy</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.agents.baseline.html#citylearn.agents.baseline.ZeroActionBaselineAgent"><code class="docutils literal notranslate"><span class="pre">ZeroActionBaselineAgent</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="citylearn.agents.baseline.html#citylearn.agents.baseline.ZeroActionAgent"><code class="docutils literal notranslate"><span class="pre">ZeroActionAgent</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.agents.marlisa.html">citylearn.agents.marlisa module</a><ul>
@@ -243,288 +253,17 @@
 </li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="citylearn.internal.html">citylearn.internal package</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="citylearn.internal.html#submodules">Submodules</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.balance_audit.html">citylearn.internal.balance_audit module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.balance_audit.html#citylearn.internal.balance_audit.BalanceAuditError"><code class="docutils literal notranslate"><span class="pre">BalanceAuditError</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.balance_audit.html#citylearn.internal.balance_audit.FlowNetwork"><code class="docutils literal notranslate"><span class="pre">FlowNetwork</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.balance_audit.html#citylearn.internal.balance_audit.IndependentBalanceAudit"><code class="docutils literal notranslate"><span class="pre">IndependentBalanceAudit</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.balance_audit.html#citylearn.internal.balance_audit.plus"><code class="docutils literal notranslate"><span class="pre">plus()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.balance_audit.html#citylearn.internal.balance_audit.total"><code class="docutils literal notranslate"><span class="pre">total()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.balance_audit.html#citylearn.internal.balance_audit.weighted_imports"><code class="docutils literal notranslate"><span class="pre">weighted_imports()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.baseline.html">citylearn.internal.baseline module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.baseline.html#citylearn.internal.baseline.BusinessAsUsualBaselineResult"><code class="docutils literal notranslate"><span class="pre">BusinessAsUsualBaselineResult</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.baseline.html#citylearn.internal.baseline.CityLearnBusinessAsUsualBaselineService"><code class="docutils literal notranslate"><span class="pre">CityLearnBusinessAsUsualBaselineService</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.baseline.html#citylearn.internal.baseline.validate_business_as_usual_ev_charge_target"><code class="docutils literal notranslate"><span class="pre">validate_business_as_usual_ev_charge_target()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.building_ops.html">citylearn.internal.building_ops module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.building_ops.html#citylearn.internal.building_ops.BuildingOpsService"><code class="docutils literal notranslate"><span class="pre">BuildingOpsService</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.capabilities.html">citylearn.internal.capabilities module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.capabilities.html#citylearn.internal.capabilities.unsupported_reason"><code class="docutils literal notranslate"><span class="pre">unsupported_reason()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.comparison.html">citylearn.internal.comparison module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.canonical"><code class="docutils literal notranslate"><span class="pre">canonical()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.compare_exports"><code class="docutils literal notranslate"><span class="pre">compare_exports()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.compare_manifests"><code class="docutils literal notranslate"><span class="pre">compare_manifests()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.configuration_differences"><code class="docutils literal notranslate"><span class="pre">configuration_differences()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.context"><code class="docutils literal notranslate"><span class="pre">context()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.digest"><code class="docutils literal notranslate"><span class="pre">digest()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.equipment"><code class="docutils literal notranslate"><span class="pre">equipment()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.equipment_differences"><code class="docutils literal notranslate"><span class="pre">equipment_differences()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.file_key"><code class="docutils literal notranslate"><span class="pre">file_key()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.inventory"><code class="docutils literal notranslate"><span class="pre">inventory()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.inventory_differences"><code class="docutils literal notranslate"><span class="pre">inventory_differences()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.load_kpis"><code class="docutils literal notranslate"><span class="pre">load_kpis()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.native_reference"><code class="docutils literal notranslate"><span class="pre">native_reference()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.reference_configuration"><code class="docutils literal notranslate"><span class="pre">reference_configuration()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.relative_to_root"><code class="docutils literal notranslate"><span class="pre">relative_to_root()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.comparison.html#citylearn.internal.comparison.source_sha256"><code class="docutils literal notranslate"><span class="pre">source_sha256()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.deferrable_cycles.html">citylearn.internal.deferrable_cycles module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.deferrable_cycles.html#citylearn.internal.deferrable_cycles.CycleIndex"><code class="docutils literal notranslate"><span class="pre">CycleIndex</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.deferrable_service_audit.html">citylearn.internal.deferrable_service_audit module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.deferrable_service_audit.html#citylearn.internal.deferrable_service_audit.ServiceLedger"><code class="docutils literal notranslate"><span class="pre">ServiceLedger</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.deferrable_service_audit.html#citylearn.internal.deferrable_service_audit.environment_audit"><code class="docutils literal notranslate"><span class="pre">environment_audit()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.deferrable_service_audit.html#citylearn.internal.deferrable_service_audit.metadata"><code class="docutils literal notranslate"><span class="pre">metadata()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.deferrable_service_audit.html#citylearn.internal.deferrable_service_audit.summarize"><code class="docutils literal notranslate"><span class="pre">summarize()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.demand_response.html">citylearn.internal.demand_response module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.demand_response.html#citylearn.internal.demand_response.CityLearnDemandResponseService"><code class="docutils literal notranslate"><span class="pre">CityLearnDemandResponseService</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.demand_response.html#citylearn.internal.demand_response.DemandResponseRequest"><code class="docutils literal notranslate"><span class="pre">DemandResponseRequest</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.electrical_limits.html">citylearn.internal.electrical_limits module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.electrical_limits.html#citylearn.internal.electrical_limits.ElectricalServiceAllocation"><code class="docutils literal notranslate"><span class="pre">ElectricalServiceAllocation</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.electrical_limits.html#citylearn.internal.electrical_limits.PowerRequest"><code class="docutils literal notranslate"><span class="pre">PowerRequest</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.electrical_limits.html#citylearn.internal.electrical_limits.allocate_electrical_service"><code class="docutils literal notranslate"><span class="pre">allocate_electrical_service()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.electrical_limits.html#citylearn.internal.electrical_limits.electrical_service_violation_kw"><code class="docutils literal notranslate"><span class="pre">electrical_service_violation_kw()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.entity_interface.html">citylearn.internal.entity_interface module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_interface.html#citylearn.internal.entity_interface.ChargerRef"><code class="docutils literal notranslate"><span class="pre">ChargerRef</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_interface.html#citylearn.internal.entity_interface.CityLearnEntityInterfaceService"><code class="docutils literal notranslate"><span class="pre">CityLearnEntityInterfaceService</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_interface.html#citylearn.internal.entity_interface.DeferrableApplianceRef"><code class="docutils literal notranslate"><span class="pre">DeferrableApplianceRef</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_interface.html#citylearn.internal.entity_interface.PVRef"><code class="docutils literal notranslate"><span class="pre">PVRef</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_interface.html#citylearn.internal.entity_interface.StorageRef"><code class="docutils literal notranslate"><span class="pre">StorageRef</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.entity_layout.html">citylearn.internal.entity_layout module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_layout.html#citylearn.internal.entity_layout.build_spaces"><code class="docutils literal notranslate"><span class="pre">build_spaces()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_layout.html#citylearn.internal.entity_layout.build_specs"><code class="docutils literal notranslate"><span class="pre">build_specs()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_layout.html#citylearn.internal.entity_layout.build_static_observation_rows"><code class="docutils literal notranslate"><span class="pre">build_static_observation_rows()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.entity_observations.html">citylearn.internal.entity_observations module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.ObservationContext"><code class="docutils literal notranslate"><span class="pre">ObservationContext</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.context_for"><code class="docutils literal notranslate"><span class="pre">context_for()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.fill_building_rows"><code class="docutils literal notranslate"><span class="pre">fill_building_rows()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.fill_charger_rows"><code class="docutils literal notranslate"><span class="pre">fill_charger_rows()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.fill_deferrable_rows"><code class="docutils literal notranslate"><span class="pre">fill_deferrable_rows()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.fill_district_row"><code class="docutils literal notranslate"><span class="pre">fill_district_row()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.fill_ev_rows"><code class="docutils literal notranslate"><span class="pre">fill_ev_rows()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.fill_pv_rows"><code class="docutils literal notranslate"><span class="pre">fill_pv_rows()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.fill_relation_masks"><code class="docutils literal notranslate"><span class="pre">fill_relation_masks()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.fill_storage_rows"><code class="docutils literal notranslate"><span class="pre">fill_storage_rows()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.reset_buffers"><code class="docutils literal notranslate"><span class="pre">reset_buffers()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.sanitize_tables"><code class="docutils literal notranslate"><span class="pre">sanitize_tables()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.entity_observations.html#citylearn.internal.entity_observations.snapshot_payload"><code class="docutils literal notranslate"><span class="pre">snapshot_payload()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.ev_departure_audit.html">citylearn.internal.ev_departure_audit module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.ev_departure_audit.html#citylearn.internal.ev_departure_audit.arrival_soc"><code class="docutils literal notranslate"><span class="pre">arrival_soc()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.ev_departure_audit.html#citylearn.internal.ev_departure_audit.connected_start"><code class="docutils literal notranslate"><span class="pre">connected_start()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.ev_departure_audit.html#citylearn.internal.ev_departure_audit.empty_counts"><code class="docutils literal notranslate"><span class="pre">empty_counts()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.ev_departure_audit.html#citylearn.internal.ev_departure_audit.metrics"><code class="docutils literal notranslate"><span class="pre">metrics()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.ev_departure_audit.html#citylearn.internal.ev_departure_audit.prerequisites"><code class="docutils literal notranslate"><span class="pre">prerequisites()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.ev_departure_audit.html#citylearn.internal.ev_departure_audit.record_departure"><code class="docutils literal notranslate"><span class="pre">record_departure()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.evaluation_progress.html">citylearn.internal.evaluation_progress module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.evaluation_progress.html#citylearn.internal.evaluation_progress.EvaluationProgress"><code class="docutils literal notranslate"><span class="pre">EvaluationProgress</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.evaluation_progress.html#citylearn.internal.evaluation_progress.run"><code class="docutils literal notranslate"><span class="pre">run()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.evaluation_progress.html#citylearn.internal.evaluation_progress.span"><code class="docutils literal notranslate"><span class="pre">span()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.experiment.html">citylearn.internal.experiment module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.experiment.html#citylearn.internal.experiment.experiment_manifest"><code class="docutils literal notranslate"><span class="pre">experiment_manifest()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.kpi.html">citylearn.internal.kpi module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi.html#citylearn.internal.kpi.CityLearnKPIService"><code class="docutils literal notranslate"><span class="pre">CityLearnKPIService</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi.html#citylearn.internal.kpi.settled_cost_scope"><code class="docutils literal notranslate"><span class="pre">settled_cost_scope()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.kpi_community.html">citylearn.internal.kpi_community module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_community.html#citylearn.internal.kpi_community.equity_records"><code class="docutils literal notranslate"><span class="pre">equity_records()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_community.html#citylearn.internal.kpi_community.market_records"><code class="docutils literal notranslate"><span class="pre">market_records()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.kpi_energy.html">citylearn.internal.kpi_energy module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_energy.html#citylearn.internal.kpi_energy.building_records"><code class="docutils literal notranslate"><span class="pre">building_records()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_energy.html#citylearn.internal.kpi_energy.district_records"><code class="docutils literal notranslate"><span class="pre">district_records()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.kpi_equipment.html">citylearn.internal.kpi_equipment module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_equipment.html#citylearn.internal.kpi_equipment.EquipmentKPIAccumulator"><code class="docutils literal notranslate"><span class="pre">EquipmentKPIAccumulator</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_equipment.html#citylearn.internal.kpi_equipment.compute_bess_metrics"><code class="docutils literal notranslate"><span class="pre">compute_bess_metrics()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_equipment.html#citylearn.internal.kpi_equipment.compute_district_pv_metrics"><code class="docutils literal notranslate"><span class="pre">compute_district_pv_metrics()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_equipment.html#citylearn.internal.kpi_equipment.compute_phase_metrics"><code class="docutils literal notranslate"><span class="pre">compute_phase_metrics()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_equipment.html#citylearn.internal.kpi_equipment.compute_pv_metrics"><code class="docutils literal notranslate"><span class="pre">compute_pv_metrics()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.kpi_family_audit.html">citylearn.internal.kpi_family_audit module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_family_audit.html#citylearn.internal.kpi_family_audit.equity_metrics"><code class="docutils literal notranslate"><span class="pre">equity_metrics()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_family_audit.html#citylearn.internal.kpi_family_audit.metadata"><code class="docutils literal notranslate"><span class="pre">metadata()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_family_audit.html#citylearn.internal.kpi_family_audit.pool_thermal"><code class="docutils literal notranslate"><span class="pre">pool_thermal()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_family_audit.html#citylearn.internal.kpi_family_audit.ratio"><code class="docutils literal notranslate"><span class="pre">ratio()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_family_audit.html#citylearn.internal.kpi_family_audit.reward_metadata"><code class="docutils literal notranslate"><span class="pre">reward_metadata()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_family_audit.html#citylearn.internal.kpi_family_audit.thermal_counts"><code class="docutils literal notranslate"><span class="pre">thermal_counts()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_family_audit.html#citylearn.internal.kpi_family_audit.thermal_metrics"><code class="docutils literal notranslate"><span class="pre">thermal_metrics()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.kpi_population.html">citylearn.internal.kpi_population module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_population.html#citylearn.internal.kpi_population.ActivePopulation"><code class="docutils literal notranslate"><span class="pre">ActivePopulation</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_population.html#citylearn.internal.kpi_population.current_population"><code class="docutils literal notranslate"><span class="pre">current_population()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_population.html#citylearn.internal.kpi_population.population_scope"><code class="docutils literal notranslate"><span class="pre">population_scope()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.kpi_service_metrics.html">citylearn.internal.kpi_service_metrics module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_service_metrics.html#citylearn.internal.kpi_service_metrics.deferrable_records"><code class="docutils literal notranslate"><span class="pre">deferrable_records()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.kpi_service_metrics.html#citylearn.internal.kpi_service_metrics.escalator_records"><code class="docutils literal notranslate"><span class="pre">escalator_records()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.loading.html">citylearn.internal.loading module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading.html#citylearn.internal.loading.CityLearnLoadingService"><code class="docutils literal notranslate"><span class="pre">CityLearnLoadingService</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading.html#citylearn.internal.loading.LoadContext"><code class="docutils literal notranslate"><span class="pre">LoadContext</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.loading_components.html">citylearn.internal.loading_components module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_components.html#citylearn.internal.loading_components.add_model_options"><code class="docutils literal notranslate"><span class="pre">add_model_options()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_components.html#citylearn.internal.loading_components.base_building_options"><code class="docutils literal notranslate"><span class="pre">base_building_options()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_components.html#citylearn.internal.loading_components.component_constructor"><code class="docutils literal notranslate"><span class="pre">component_constructor()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_components.html#citylearn.internal.loading_components.configure_devices"><code class="docutils literal notranslate"><span class="pre">configure_devices()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_components.html#citylearn.internal.loading_components.load_chargers"><code class="docutils literal notranslate"><span class="pre">load_chargers()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_components.html#citylearn.internal.loading_components.outage_options"><code class="docutils literal notranslate"><span class="pre">outage_options()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_components.html#citylearn.internal.loading_components.solar_generation_enabled"><code class="docutils literal notranslate"><span class="pre">solar_generation_enabled()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.loading_inputs.html">citylearn.internal.loading_inputs module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_inputs.html#citylearn.internal.loading_inputs.BuildingInputs"><code class="docutils literal notranslate"><span class="pre">BuildingInputs</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.loading_inputs.html#citylearn.internal.loading_inputs.load_building_inputs"><code class="docutils literal notranslate"><span class="pre">load_building_inputs()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.market_history.html">citylearn.internal.market_history module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.market_history.html#citylearn.internal.market_history.MarketSettlementHistory"><code class="docutils literal notranslate"><span class="pre">MarketSettlementHistory</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.observation_contract.html">citylearn.internal.observation_contract module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.observation_contract.html#citylearn.internal.observation_contract.apply"><code class="docutils literal notranslate"><span class="pre">apply()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.observation_contract.html#citylearn.internal.observation_contract.configuration"><code class="docutils literal notranslate"><span class="pre">configuration()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.observation_contract.html#citylearn.internal.observation_contract.validate"><code class="docutils literal notranslate"><span class="pre">validate()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.occupant_models.html">citylearn.internal.occupant_models module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.occupant_models.html#citylearn.internal.occupant_models.TreeClassifierModel"><code class="docutils literal notranslate"><span class="pre">TreeClassifierModel</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.occupant_models.html#citylearn.internal.occupant_models.UnsupportedModelError"><code class="docutils literal notranslate"><span class="pre">UnsupportedModelError</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.occupant_models.html#citylearn.internal.occupant_models.load_occupant_model"><code class="docutils literal notranslate"><span class="pre">load_occupant_model()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.physics_invariants.html">citylearn.internal.physics_invariants module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.physics_invariants.html#citylearn.internal.physics_invariants.CityLearnPhysicsInvariantService"><code class="docutils literal notranslate"><span class="pre">CityLearnPhysicsInvariantService</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.provenance.html">citylearn.internal.provenance module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.provenance.html#citylearn.internal.provenance.CityLearnProvenanceService"><code class="docutils literal notranslate"><span class="pre">CityLearnProvenanceService</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.provenance.html#citylearn.internal.provenance.Stock"><code class="docutils literal notranslate"><span class="pre">Stock</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.provenance.html#citylearn.internal.provenance.add"><code class="docutils literal notranslate"><span class="pre">add()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.provenance.html#citylearn.internal.provenance.energy"><code class="docutils literal notranslate"><span class="pre">energy()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.provenance.html#citylearn.internal.provenance.scaled"><code class="docutils literal notranslate"><span class="pre">scaled()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.robustness.html">citylearn.internal.robustness module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.robustness.html#citylearn.internal.robustness.CityLearnRobustnessService"><code class="docutils literal notranslate"><span class="pre">CityLearnRobustnessService</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.robustness.html#citylearn.internal.robustness.RobustnessEvent"><code class="docutils literal notranslate"><span class="pre">RobustnessEvent</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.robustness_audit.html">citylearn.internal.robustness_audit module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.robustness_audit.html#citylearn.internal.robustness_audit.metadata"><code class="docutils literal notranslate"><span class="pre">metadata()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.robustness_audit.html#citylearn.internal.robustness_audit.summary"><code class="docutils literal notranslate"><span class="pre">summary()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.robustness_history.html">citylearn.internal.robustness_history module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.robustness_history.html#citylearn.internal.robustness_history.RobustnessHistory"><code class="docutils literal notranslate"><span class="pre">RobustnessHistory</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.robustness_spaces.html">citylearn.internal.robustness_spaces module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.robustness_spaces.html#citylearn.internal.robustness_spaces.adjusted_space"><code class="docutils literal notranslate"><span class="pre">adjusted_space()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.robustness_targets.html">citylearn.internal.robustness_targets module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.robustness_targets.html#citylearn.internal.robustness_targets.declared_target_view"><code class="docutils literal notranslate"><span class="pre">declared_target_view()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.runtime.html">citylearn.internal.runtime module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.runtime.html#citylearn.internal.runtime.CityLearnRuntimeService"><code class="docutils literal notranslate"><span class="pre">CityLearnRuntimeService</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.scalars.html">citylearn.internal.scalars module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.scalars.html#citylearn.internal.scalars.as_float"><code class="docutils literal notranslate"><span class="pre">as_float()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.scalars.html#citylearn.internal.scalars.clip_scalar"><code class="docutils literal notranslate"><span class="pre">clip_scalar()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.scalars.html#citylearn.internal.scalars.numpy1_scalar"><code class="docutils literal notranslate"><span class="pre">numpy1_scalar()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.temporal.html">citylearn.internal.temporal module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.TimeAxis"><code class="docutils literal notranslate"><span class="pre">TimeAxis</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.axis_metadata"><code class="docutils literal notranslate"><span class="pre">axis_metadata()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.input_changes"><code class="docutils literal notranslate"><span class="pre">input_changes()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.map_interval"><code class="docutils literal notranslate"><span class="pre">map_interval()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.resample_series"><code class="docutils literal notranslate"><span class="pre">resample_series()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.rescale_step_loss"><code class="docutils literal notranslate"><span class="pre">rescale_step_loss()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.runtime_versions"><code class="docutils literal notranslate"><span class="pre">runtime_versions()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.sha256"><code class="docutils literal notranslate"><span class="pre">sha256()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.signature"><code class="docutils literal notranslate"><span class="pre">signature()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.temporal.html#citylearn.internal.temporal.snapshot_inputs"><code class="docutils literal notranslate"><span class="pre">snapshot_inputs()</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.topology.html">citylearn.internal.topology module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.topology.html#citylearn.internal.topology.CityLearnTopologyService"><code class="docutils literal notranslate"><span class="pre">CityLearnTopologyService</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.topology.html#citylearn.internal.topology.TopologyEvent"><code class="docutils literal notranslate"><span class="pre">TopologyEvent</span></code></a></li>
-</ul>
-</li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.internal.units.html">citylearn.internal.units module</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.units.html#citylearn.internal.units.energy_kwh_to_power_kw"><code class="docutils literal notranslate"><span class="pre">energy_kwh_to_power_kw()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.units.html#citylearn.internal.units.normalized_capacity_action_to_energy_kwh"><code class="docutils literal notranslate"><span class="pre">normalized_capacity_action_to_energy_kwh()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.units.html#citylearn.internal.units.normalized_power_action_to_energy_kwh"><code class="docutils literal notranslate"><span class="pre">normalized_power_action_to_energy_kwh()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.units.html#citylearn.internal.units.power_kw_to_energy_kwh"><code class="docutils literal notranslate"><span class="pre">power_kw_to_energy_kwh()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.units.html#citylearn.internal.units.seconds_to_hours"><code class="docutils literal notranslate"><span class="pre">seconds_to_hours()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="citylearn.internal.units.html#citylearn.internal.units.to_dataset_resolution_energy"><code class="docutils literal notranslate"><span class="pre">to_dataset_resolution_energy()</span></code></a></li>
-</ul>
-</li>
-</ul>
-</li>
-</ul>
-</li>
 <li class="toctree-l1"><a class="reference internal" href="citylearn.utils.html">citylearn.utils package</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.utils.html#submodules">Submodules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.utils.file_handler.html">citylearn.utils.file_handler module</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="citylearn.utils.file_handler.html#citylearn.utils.file_handler.FileHandler"><code class="docutils literal notranslate"><span class="pre">FileHandler</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="citylearn.utils.file_handler.html#citylearn.utils.file_handler.json_default"><code class="docutils literal notranslate"><span class="pre">json_default()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.utils.noise.html">citylearn.utils.noise module</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="citylearn.utils.noise.html#citylearn.utils.noise.Noise"><code class="docutils literal notranslate"><span class="pre">Noise</span></code></a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.utils.paths.html">citylearn.utils.paths module</a></li>
 </ul>
 </li>
 </ul>
@@ -544,7 +283,10 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.get_metadata"><code class="docutils literal notranslate"><span class="pre">Environment.get_metadata()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.next_time_step"><code class="docutils literal notranslate"><span class="pre">Environment.next_time_step()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.numpy_random_state"><code class="docutils literal notranslate"><span class="pre">Environment.numpy_random_state</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.random_generator"><code class="docutils literal notranslate"><span class="pre">Environment.random_generator()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.random_seed"><code class="docutils literal notranslate"><span class="pre">Environment.random_seed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.random_stream_key"><code class="docutils literal notranslate"><span class="pre">Environment.random_stream_key</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.random_stream_version"><code class="docutils literal notranslate"><span class="pre">Environment.random_stream_version</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.reset"><code class="docutils literal notranslate"><span class="pre">Environment.reset()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.reset_time_step"><code class="docutils literal notranslate"><span class="pre">Environment.reset_time_step()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.Environment.seconds_per_time_step"><code class="docutils literal notranslate"><span class="pre">Environment.seconds_per_time_step</span></code></a></li>
@@ -554,17 +296,21 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.EPISODE_SPLIT_BOUNDARIES"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.EPISODE_SPLIT_BOUNDARIES</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.episode"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.episode</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.episode_end_time_step"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.episode_end_time_step</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.episode_random_seed"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.episode_random_seed</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.episode_start_time_step"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.episode_start_time_step</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.episode_time_steps"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.episode_time_steps</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.next_episode"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.next_episode()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.random_stream_episode"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.random_stream_episode</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.reset_episode_index"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.reset_episode_index()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.set_next_episode_index"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.set_next_episode_index()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.simulation_end_time_step"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.simulation_end_time_step</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.simulation_start_time_step"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.simulation_start_time_step</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.simulation_time_steps"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.simulation_time_steps</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.validate_episode_split_boundary"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.validate_episode_split_boundary()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.base.html#citylearn.base.EpisodeTracker.validate_episode_splits"><code class="docutils literal notranslate"><span class="pre">EpisodeTracker.validate_episode_splits()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -585,6 +331,8 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.autosize_heating_device"><code class="docutils literal notranslate"><span class="pre">Building.autosize_heating_device()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.autosize_heating_storage"><code class="docutils literal notranslate"><span class="pre">Building.autosize_heating_storage()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.autosize_pv"><code class="docutils literal notranslate"><span class="pre">Building.autosize_pv()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.available_grid_power"><code class="docutils literal notranslate"><span class="pre">Building.available_grid_power</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.baseline_version"><code class="docutils literal notranslate"><span class="pre">Building.baseline_version</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.carbon_intensity"><code class="docutils literal notranslate"><span class="pre">Building.carbon_intensity</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.charger_phase_map"><code class="docutils literal notranslate"><span class="pre">Building.charger_phase_map</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.chargers_electricity_consumption"><code class="docutils literal notranslate"><span class="pre">Building.chargers_electricity_consumption</span></code></a></li>
@@ -610,6 +358,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.downward_electrical_flexibility"><code class="docutils literal notranslate"><span class="pre">Building.downward_electrical_flexibility</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.electric_vehicle_chargers"><code class="docutils literal notranslate"><span class="pre">Building.electric_vehicle_chargers</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.electrical_service_enabled"><code class="docutils literal notranslate"><span class="pre">Building.electrical_service_enabled</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.electrical_service_import_limit_kw"><code class="docutils literal notranslate"><span class="pre">Building.electrical_service_import_limit_kw()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.electrical_service_mode"><code class="docutils literal notranslate"><span class="pre">Building.electrical_service_mode</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.electrical_storage"><code class="docutils literal notranslate"><span class="pre">Building.electrical_storage</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.electrical_storage_electricity_consumption"><code class="docutils literal notranslate"><span class="pre">Building.electrical_storage_electricity_consumption</span></code></a></li>
@@ -633,6 +382,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.estimate_action_space"><code class="docutils literal notranslate"><span class="pre">Building.estimate_action_space()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.estimate_observation_space"><code class="docutils literal notranslate"><span class="pre">Building.estimate_observation_space()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.estimate_observation_space_limits"><code class="docutils literal notranslate"><span class="pre">Building.estimate_observation_space_limits()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.flat_observation_order"><code class="docutils literal notranslate"><span class="pre">Building.flat_observation_order</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.get_metadata"><code class="docutils literal notranslate"><span class="pre">Building.get_metadata()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.get_periodic_observation_metadata"><code class="docutils literal notranslate"><span class="pre">Building.get_periodic_observation_metadata()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.heating_demand"><code class="docutils literal notranslate"><span class="pre">Building.heating_demand</span></code></a></li>
@@ -664,7 +414,10 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.observation_space_limit_delta"><code class="docutils literal notranslate"><span class="pre">Building.observation_space_limit_delta</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.observations"><code class="docutils literal notranslate"><span class="pre">Building.observations()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.occupant_count"><code class="docutils literal notranslate"><span class="pre">Building.occupant_count</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.outage_vehicle_to_building"><code class="docutils literal notranslate"><span class="pre">Building.outage_vehicle_to_building</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.periodic_cycle_length"><code class="docutils literal notranslate"><span class="pre">Building.periodic_cycle_length()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.periodic_observation_value"><code class="docutils literal notranslate"><span class="pre">Building.periodic_observation_value()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.physics_version"><code class="docutils literal notranslate"><span class="pre">Building.physics_version</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.power_outage"><code class="docutils literal notranslate"><span class="pre">Building.power_outage</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.power_outage_signal"><code class="docutils literal notranslate"><span class="pre">Building.power_outage_signal</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.pricing"><code class="docutils literal notranslate"><span class="pre">Building.pricing</span></code></a></li>
@@ -681,6 +434,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.solar_generation"><code class="docutils literal notranslate"><span class="pre">Building.solar_generation</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.stochastic_power_outage"><code class="docutils literal notranslate"><span class="pre">Building.stochastic_power_outage</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.stochastic_power_outage_model"><code class="docutils literal notranslate"><span class="pre">Building.stochastic_power_outage_model</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.storage_electricity_consumption_at"><code class="docutils literal notranslate"><span class="pre">Building.storage_electricity_consumption_at()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.time_step_ratio"><code class="docutils literal notranslate"><span class="pre">Building.time_step_ratio</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.transform_observations"><code class="docutils literal notranslate"><span class="pre">Building.transform_observations()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.Building.update_cooling_demand"><code class="docutils literal notranslate"><span class="pre">Building.update_cooling_demand()</span></code></a></li>
@@ -730,10 +484,12 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.building.html#citylearn.building.LogisticRegressionOccupantInteractionBuilding"><code class="docutils literal notranslate"><span class="pre">LogisticRegressionOccupantInteractionBuilding</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.LogisticRegressionOccupantInteractionBuilding.DEFAULT_OCCUPANT_SET_POINT_LIMITS"><code class="docutils literal notranslate"><span class="pre">LogisticRegressionOccupantInteractionBuilding.DEFAULT_OCCUPANT_SET_POINT_LIMITS</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.LogisticRegressionOccupantInteractionBuilding.reset"><code class="docutils literal notranslate"><span class="pre">LogisticRegressionOccupantInteractionBuilding.reset()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.LogisticRegressionOccupantInteractionBuilding.reset_data_sets"><code class="docutils literal notranslate"><span class="pre">LogisticRegressionOccupantInteractionBuilding.reset_data_sets()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.LogisticRegressionOccupantInteractionBuilding.reset_dynamic_variables"><code class="docutils literal notranslate"><span class="pre">LogisticRegressionOccupantInteractionBuilding.reset_dynamic_variables()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.LogisticRegressionOccupantInteractionBuilding.set_point_hold_time_steps"><code class="docutils literal notranslate"><span class="pre">LogisticRegressionOccupantInteractionBuilding.set_point_hold_time_steps</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.LogisticRegressionOccupantInteractionBuilding.set_point_limits"><code class="docutils literal notranslate"><span class="pre">LogisticRegressionOccupantInteractionBuilding.set_point_limits</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.building.html#citylearn.building.LogisticRegressionOccupantInteractionBuilding.update_set_points"><code class="docutils literal notranslate"><span class="pre">LogisticRegressionOccupantInteractionBuilding.update_set_points()</span></code></a></li>
 </ul>
 </li>
@@ -752,10 +508,13 @@
 <li class="toctree-l1"><a class="reference internal" href="citylearn.citylearn.html">citylearn.citylearn module</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.DEFAULT_RENDER_START_DATE"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.DEFAULT_RENDER_START_DATE</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.SCORECARD_DEFAULT_KPIS"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.SCORECARD_DEFAULT_KPIS</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.TIME_STEP_RATIO_MODES"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.TIME_STEP_RATIO_MODES</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.action_names"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.action_names</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.action_space"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.action_space</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.as_dict"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.as_dict()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.associate_chargers_to_electric_vehicles"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.associate_chargers_to_electric_vehicles()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.baseline_version"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.baseline_version</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.buildings"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.buildings</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.central_agent"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.central_agent</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.close"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.close()</span></code></a></li>
@@ -765,6 +524,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.dhw_demand"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.dhw_demand</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.dhw_electricity_consumption"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.dhw_electricity_consumption</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.dhw_storage_electricity_consumption"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.dhw_storage_electricity_consumption</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.done"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.done</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.electric_vehicles"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.electric_vehicles</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.electrical_storage_electricity_consumption"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.electrical_storage_electricity_consumption</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.energy_from_cooling_device"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.energy_from_cooling_device</span></code></a></li>
@@ -782,13 +542,18 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.entity_specs"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.entity_specs</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.episode"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.episode</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.episode_rewards"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.episode_rewards</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.episode_split_boundary"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.episode_split_boundary</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.episode_time_steps"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.episode_time_steps</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.episode_tracker"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.episode_tracker</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.ev_soc_carryover"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.ev_soc_carryover</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.evaluate"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.evaluate()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.evaluate_outage_events"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.evaluate_outage_events()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.evaluate_v2"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.evaluate_v2()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.export_final_kpis"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.export_final_kpis()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.export_kpis_on_episode_end"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.export_kpis_on_episode_end</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.export_only_final_episode"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.export_only_final_episode</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.feeder_export_exceedance_kw"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.feeder_export_exceedance_kw</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.feeder_import_exceedance_kw"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.feeder_import_exceedance_kw</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.flat_action_space"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.flat_action_space</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.flat_observation_space"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.flat_observation_space</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.get_default_shared_observations"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.get_default_shared_observations()</span></code></a></li>
@@ -796,6 +561,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.get_info"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.get_info()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.get_kpi_family_audit"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.get_kpi_family_audit()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.get_metadata"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.get_metadata()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.get_outage_resilience_audit"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.get_outage_resilience_audit()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.get_robustness_audit"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.get_robustness_audit()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.heating_demand"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.heating_demand</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.heating_electricity_consumption"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.heating_electricity_consumption</span></code></a></li>
@@ -838,6 +604,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.root_directory"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.root_directory</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.run_business_as_usual_baseline"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.run_business_as_usual_baseline()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.schema"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.schema</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.scorecard"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.scorecard()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.set_experiment_identity"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.set_experiment_identity()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.shared_observations"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.shared_observations</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.simulate_unconnected_ev_soc"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.simulate_unconnected_ev_soc()</span></code></a></li>
@@ -846,6 +613,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.step_many"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.step_many()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.terminated"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.terminated</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.time_step_ratio"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.time_step_ratio</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.time_step_ratio_mode"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.time_step_ratio_mode</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.time_steps"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.time_steps</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.topology_event_log"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.topology_event_log</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.topology_member_lifecycle"><code class="docutils literal notranslate"><span class="pre">CityLearnEnv.topology_member_lifecycle</span></code></a></li>
@@ -877,13 +645,20 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.InventoryBattery.get_max_input_power"><code class="docutils literal notranslate"><span class="pre">InventoryBattery.get_max_input_power()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.InventoryBattery.get_max_output_power"><code class="docutils literal notranslate"><span class="pre">InventoryBattery.get_max_output_power()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.InventoryBattery.get_metadata"><code class="docutils literal notranslate"><span class="pre">InventoryBattery.get_metadata()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.InventoryBattery.preview_charge"><code class="docutils literal notranslate"><span class="pre">InventoryBattery.preview_charge()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.InventoryBuilding"><code class="docutils literal notranslate"><span class="pre">InventoryBuilding</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.InventoryEVBuilding"><code class="docutils literal notranslate"><span class="pre">InventoryEVBuilding</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.RuntimeEVBuilding"><code class="docutils literal notranslate"><span class="pre">RuntimeEVBuilding</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.configure_tariffs"><code class="docutils literal notranslate"><span class="pre">configure_tariffs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.settlement_price_arrays"><code class="docutils literal notranslate"><span class="pre">settlement_price_arrays()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.community_dataset.html#citylearn.community_dataset.settlement_prices"><code class="docutils literal notranslate"><span class="pre">settlement_prices()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="citylearn.comparison.html">citylearn.comparison module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.comparison.html#citylearn.comparison.compare_exports"><code class="docutils literal notranslate"><span class="pre">compare_exports()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.comparison.html#citylearn.comparison.compare_manifests"><code class="docutils literal notranslate"><span class="pre">compare_manifests()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="citylearn.cost_function.html">citylearn.cost_function module</a><ul>
@@ -913,15 +688,15 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.ChargerSimulation.electric_vehicle_required_soc_departure"><code class="docutils literal notranslate"><span class="pre">ChargerSimulation.electric_vehicle_required_soc_departure</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.ChargerSimulation.electric_vehicle_estimated_arrival_time"><code class="docutils literal notranslate"><span class="pre">ChargerSimulation.electric_vehicle_estimated_arrival_time</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.ChargerSimulation.electric_vehicle_estimated_soc_arrival"><code class="docutils literal notranslate"><span class="pre">ChargerSimulation.electric_vehicle_estimated_soc_arrival</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.ChargerSimulation.soc_unit"><code class="docutils literal notranslate"><span class="pre">ChargerSimulation.soc_unit</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.ChargerSimulation.arrival_soc_index"><code class="docutils literal notranslate"><span class="pre">ChargerSimulation.arrival_soc_index()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.ChargerSimulation.normalize_soc_series"><code class="docutils literal notranslate"><span class="pre">ChargerSimulation.normalize_soc_series()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet"><code class="docutils literal notranslate"><span class="pre">DataSet</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet.BATTERY_CHOICES_FILENAME"><code class="docutils literal notranslate"><span class="pre">DataSet.BATTERY_CHOICES_FILENAME</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet.DEFAULT_CACHE_DIRECTORY"><code class="docutils literal notranslate"><span class="pre">DataSet.DEFAULT_CACHE_DIRECTORY</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet.CONTENT_CACHE_DIRECTORY"><code class="docutils literal notranslate"><span class="pre">DataSet.CONTENT_CACHE_DIRECTORY</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet.GITHUB_ACCOUNT"><code class="docutils literal notranslate"><span class="pre">DataSet.GITHUB_ACCOUNT</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet.GITHUB_API_CONTENT_URL"><code class="docutils literal notranslate"><span class="pre">DataSet.GITHUB_API_CONTENT_URL</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet.OFFLINE"><code class="docutils literal notranslate"><span class="pre">DataSet.OFFLINE</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet.PV_CHOICES_FILENAME"><code class="docutils literal notranslate"><span class="pre">DataSet.PV_CHOICES_FILENAME</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.DataSet.REPOSITORY_DATA_DATASETS_PATH"><code class="docutils literal notranslate"><span class="pre">DataSet.REPOSITORY_DATA_DATASETS_PATH</span></code></a></li>
@@ -960,7 +735,8 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.data.html#citylearn.data.EnergySimulation"><code class="docutils literal notranslate"><span class="pre">EnergySimulation</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.EnergySimulation.DEFUALT_COMFORT_BAND"><code class="docutils literal notranslate"><span class="pre">EnergySimulation.DEFUALT_COMFORT_BAND</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.EnergySimulation.time_step_ratios"><code class="docutils literal notranslate"><span class="pre">EnergySimulation.time_step_ratios</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.EnergySimulation.TIME_STEP_INFERENCE_MIN_AGREEMENT"><code class="docutils literal notranslate"><span class="pre">EnergySimulation.TIME_STEP_INFERENCE_MIN_AGREEMENT</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.data.html#citylearn.data.EnergySimulation.infer_time_step_seconds"><code class="docutils literal notranslate"><span class="pre">EnergySimulation.infer_time_step_seconds()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.data.html#citylearn.data.EscalatorSimulation"><code class="docutils literal notranslate"><span class="pre">EscalatorSimulation</span></code></a><ul>
@@ -984,6 +760,7 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.data.html#citylearn.data.Weather"><code class="docutils literal notranslate"><span class="pre">Weather</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.data.html#citylearn.data.add_robustness_noise"><code class="docutils literal notranslate"><span class="pre">add_robustness_noise()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.data.html#citylearn.data.get_settings"><code class="docutils literal notranslate"><span class="pre">get_settings()</span></code></a></li>
 </ul>
 </li>
@@ -1012,6 +789,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle.html#citylearn.electric_vehicle.ElectricVehicle.next_time_step"><code class="docutils literal notranslate"><span class="pre">ElectricVehicle.next_time_step()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle.html#citylearn.electric_vehicle.ElectricVehicle.observation_soc_index"><code class="docutils literal notranslate"><span class="pre">ElectricVehicle.observation_soc_index()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle.html#citylearn.electric_vehicle.ElectricVehicle.observations"><code class="docutils literal notranslate"><span class="pre">ElectricVehicle.observations()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle.html#citylearn.electric_vehicle.ElectricVehicle.random_seed"><code class="docutils literal notranslate"><span class="pre">ElectricVehicle.random_seed</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle.html#citylearn.electric_vehicle.ElectricVehicle.render_simulation_end_data"><code class="docutils literal notranslate"><span class="pre">ElectricVehicle.render_simulation_end_data()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle.html#citylearn.electric_vehicle.ElectricVehicle.reset"><code class="docutils literal notranslate"><span class="pre">ElectricVehicle.reset()</span></code></a></li>
 </ul>
@@ -1025,6 +803,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.charge_efficiency_curve"><code class="docutils literal notranslate"><span class="pre">Charger.charge_efficiency_curve</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.charger_id"><code class="docutils literal notranslate"><span class="pre">Charger.charger_id</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.charger_simulation"><code class="docutils literal notranslate"><span class="pre">Charger.charger_simulation</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.charger_type"><code class="docutils literal notranslate"><span class="pre">Charger.charger_type</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.connected_electric_vehicle"><code class="docutils literal notranslate"><span class="pre">Charger.connected_electric_vehicle</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.discharge_efficiency_curve"><code class="docutils literal notranslate"><span class="pre">Charger.discharge_efficiency_curve</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.efficiency"><code class="docutils literal notranslate"><span class="pre">Charger.efficiency</span></code></a></li>
@@ -1039,10 +818,12 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.min_charging_power"><code class="docutils literal notranslate"><span class="pre">Charger.min_charging_power</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.min_discharging_power"><code class="docutils literal notranslate"><span class="pre">Charger.min_discharging_power</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.next_time_step"><code class="docutils literal notranslate"><span class="pre">Charger.next_time_step()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.nominal_power"><code class="docutils literal notranslate"><span class="pre">Charger.nominal_power</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.past_charging_action_values_kwh"><code class="docutils literal notranslate"><span class="pre">Charger.past_charging_action_values_kwh</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.past_connected_evs"><code class="docutils literal notranslate"><span class="pre">Charger.past_connected_evs</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.phase_connection"><code class="docutils literal notranslate"><span class="pre">Charger.phase_connection</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.plug_car"><code class="docutils literal notranslate"><span class="pre">Charger.plug_car()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.preview_power_kw"><code class="docutils literal notranslate"><span class="pre">Charger.preview_power_kw()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.render_simulation_end_data"><code class="docutils literal notranslate"><span class="pre">Charger.render_simulation_end_data()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.reset"><code class="docutils literal notranslate"><span class="pre">Charger.reset()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.electric_vehicle_charger.html#citylearn.electric_vehicle_charger.Charger.time_step_ratio"><code class="docutils literal notranslate"><span class="pre">Charger.time_step_ratio</span></code></a></li>
@@ -1056,15 +837,20 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.as_dict"><code class="docutils literal notranslate"><span class="pre">Battery.as_dict()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.autosize"><code class="docutils literal notranslate"><span class="pre">Battery.autosize()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.capacity"><code class="docutils literal notranslate"><span class="pre">Battery.capacity</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.capacity_fade_kwh"><code class="docutils literal notranslate"><span class="pre">Battery.capacity_fade_kwh</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.capacity_history"><code class="docutils literal notranslate"><span class="pre">Battery.capacity_history</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.capacity_loss_coefficient"><code class="docutils literal notranslate"><span class="pre">Battery.capacity_loss_coefficient</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.capacity_power_curve"><code class="docutils literal notranslate"><span class="pre">Battery.capacity_power_curve</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.charge"><code class="docutils literal notranslate"><span class="pre">Battery.charge()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.current_state_of_health"><code class="docutils literal notranslate"><span class="pre">Battery.current_state_of_health</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.degrade"><code class="docutils literal notranslate"><span class="pre">Battery.degrade()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.degraded_capacity"><code class="docutils literal notranslate"><span class="pre">Battery.degraded_capacity</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.depth_of_discharge"><code class="docutils literal notranslate"><span class="pre">Battery.depth_of_discharge</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.discharge_power_curve"><code class="docutils literal notranslate"><span class="pre">Battery.discharge_power_curve</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.efficiency"><code class="docutils literal notranslate"><span class="pre">Battery.efficiency</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.efficiency_history"><code class="docutils literal notranslate"><span class="pre">Battery.efficiency_history</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.equivalent_full_cycles"><code class="docutils literal notranslate"><span class="pre">Battery.equivalent_full_cycles</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.force_set_soc"><code class="docutils literal notranslate"><span class="pre">Battery.force_set_soc()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.get_current_efficiency"><code class="docutils literal notranslate"><span class="pre">Battery.get_current_efficiency()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.get_max_input_power"><code class="docutils literal notranslate"><span class="pre">Battery.get_max_input_power()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.get_max_output_power"><code class="docutils literal notranslate"><span class="pre">Battery.get_max_output_power()</span></code></a></li>
@@ -1072,11 +858,14 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.initial_soc"><code class="docutils literal notranslate"><span class="pre">Battery.initial_soc</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.next_time_step"><code class="docutils literal notranslate"><span class="pre">Battery.next_time_step()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.power_efficiency_curve"><code class="docutils literal notranslate"><span class="pre">Battery.power_efficiency_curve</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.preview_charge"><code class="docutils literal notranslate"><span class="pre">Battery.preview_charge()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.reset"><code class="docutils literal notranslate"><span class="pre">Battery.reset()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.set_rated_efficiency"><code class="docutils literal notranslate"><span class="pre">Battery.set_rated_efficiency()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.state_of_health"><code class="docutils literal notranslate"><span class="pre">Battery.state_of_health</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Battery.time_step_ratio"><code class="docutils literal notranslate"><span class="pre">Battery.time_step_ratio</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.CurveValueError"><code class="docutils literal notranslate"><span class="pre">CurveValueError</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.SENTINEL_TIME_STEP"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.SENTINEL_TIME_STEP</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.as_dict"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.as_dict()</span></code></a></li>
@@ -1084,6 +873,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.cycle_state"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.cycle_state</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.deferrable_appliance_simulation"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.deferrable_appliance_simulation</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.exclude_previously_offered_cycles"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.exclude_previously_offered_cycles()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.interrupt_running_cycles"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.interrupt_running_cycles()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.name"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.name</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.next_time_step"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.next_time_step()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.DeferrableAppliance.observations"><code class="docutils literal notranslate"><span class="pre">DeferrableAppliance.observations()</span></code></a></li>
@@ -1107,6 +897,7 @@
 <li class="toctree-l2"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.ElectricDevice"><code class="docutils literal notranslate"><span class="pre">ElectricDevice</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.ElectricDevice.available_nominal_power"><code class="docutils literal notranslate"><span class="pre">ElectricDevice.available_nominal_power</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.ElectricDevice.electricity_consumption"><code class="docutils literal notranslate"><span class="pre">ElectricDevice.electricity_consumption</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.ElectricDevice.electricity_consumption_at"><code class="docutils literal notranslate"><span class="pre">ElectricDevice.electricity_consumption_at()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.ElectricDevice.get_metadata"><code class="docutils literal notranslate"><span class="pre">ElectricDevice.get_metadata()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.ElectricDevice.nominal_power"><code class="docutils literal notranslate"><span class="pre">ElectricDevice.nominal_power</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.ElectricDevice.reset"><code class="docutils literal notranslate"><span class="pre">ElectricDevice.reset()</span></code></a></li>
@@ -1129,6 +920,8 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Escalator.action_to_state"><code class="docutils literal notranslate"><span class="pre">Escalator.action_to_state()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Escalator.get_metadata"><code class="docutils literal notranslate"><span class="pre">Escalator.get_metadata()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Escalator.observations"><code class="docutils literal notranslate"><span class="pre">Escalator.observations()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Escalator.preview_power_kw"><code class="docutils literal notranslate"><span class="pre">Escalator.preview_power_kw()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Escalator.preview_state"><code class="docutils literal notranslate"><span class="pre">Escalator.preview_state()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Escalator.requested_state"><code class="docutils literal notranslate"><span class="pre">Escalator.requested_state</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Escalator.reset"><code class="docutils literal notranslate"><span class="pre">Escalator.reset()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.Escalator.service_summary"><code class="docutils literal notranslate"><span class="pre">Escalator.service_summary()</span></code></a></li>
@@ -1171,10 +964,11 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.initialize_at_activation"><code class="docutils literal notranslate"><span class="pre">StorageDevice.initialize_at_activation()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.loss_coefficient"><code class="docutils literal notranslate"><span class="pre">StorageDevice.loss_coefficient</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.next_time_step"><code class="docutils literal notranslate"><span class="pre">StorageDevice.next_time_step()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.one_way_efficiency"><code class="docutils literal notranslate"><span class="pre">StorageDevice.one_way_efficiency</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.reset"><code class="docutils literal notranslate"><span class="pre">StorageDevice.reset()</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.round_trip_efficiency"><code class="docutils literal notranslate"><span class="pre">StorageDevice.round_trip_efficiency</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.set_energy_balance"><code class="docutils literal notranslate"><span class="pre">StorageDevice.set_energy_balance()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.soc"><code class="docutils literal notranslate"><span class="pre">StorageDevice.soc</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.step_loss_fraction"><code class="docutils literal notranslate"><span class="pre">StorageDevice.step_loss_fraction</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.stored_energy_transfer"><code class="docutils literal notranslate"><span class="pre">StorageDevice.stored_energy_transfer</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageDevice.time_step_ratio"><code class="docutils literal notranslate"><span class="pre">StorageDevice.time_step_ratio</span></code></a></li>
 </ul>
@@ -1183,6 +977,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageTank.charge"><code class="docutils literal notranslate"><span class="pre">StorageTank.charge()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageTank.max_input_power"><code class="docutils literal notranslate"><span class="pre">StorageTank.max_input_power</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageTank.max_output_power"><code class="docutils literal notranslate"><span class="pre">StorageTank.max_output_power</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.StorageTank.reset"><code class="docutils literal notranslate"><span class="pre">StorageTank.reset()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.WashingMachine"><code class="docutils literal notranslate"><span class="pre">WashingMachine</span></code></a><ul>
@@ -1198,6 +993,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.WashingMachine.washing_machine_simulation"><code class="docutils literal notranslate"><span class="pre">WashingMachine.washing_machine_simulation</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.energy_model.html#citylearn.energy_model.validate_curve"><code class="docutils literal notranslate"><span class="pre">validate_curve()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="citylearn.exporter.html">citylearn.exporter module</a><ul>
@@ -1207,6 +1003,7 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.exporter.html#citylearn.exporter.EpisodeExporter.export_business_as_usual_timeseries"><code class="docutils literal notranslate"><span class="pre">EpisodeExporter.export_business_as_usual_timeseries()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.exporter.html#citylearn.exporter.EpisodeExporter.export_episode_render_data"><code class="docutils literal notranslate"><span class="pre">EpisodeExporter.export_episode_render_data()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.exporter.html#citylearn.exporter.EpisodeExporter.export_final_kpis"><code class="docutils literal notranslate"><span class="pre">EpisodeExporter.export_final_kpis()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.exporter.html#citylearn.exporter.EpisodeExporter.export_origin"><code class="docutils literal notranslate"><span class="pre">EpisodeExporter.export_origin()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.exporter.html#citylearn.exporter.EpisodeExporter.flush_render_buffer"><code class="docutils literal notranslate"><span class="pre">EpisodeExporter.flush_render_buffer()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.exporter.html#citylearn.exporter.EpisodeExporter.get_iso_timestamp"><code class="docutils literal notranslate"><span class="pre">EpisodeExporter.get_iso_timestamp()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.exporter.html#citylearn.exporter.EpisodeExporter.override_render_time_step"><code class="docutils literal notranslate"><span class="pre">EpisodeExporter.override_render_time_step()</span></code></a></li>
@@ -1222,12 +1019,14 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="citylearn.multi_community.html">citylearn.multi_community module</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.MANIFEST_DEFINITION_VERSION"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.MANIFEST_DEFINITION_VERSION</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.PORTFOLIO_COMMUNITY_ID"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.PORTFOLIO_COMMUNITY_ID</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.PORTFOLIO_NAME"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.PORTFOLIO_NAME</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.action_space"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.action_space</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.central_agent"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.central_agent</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.close"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.close()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.community_ids"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.community_ids</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.done"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.done</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.entity_specs"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.entity_specs</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.episode_time_steps"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.episode_time_steps</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.evaluate_v2"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.evaluate_v2()</span></code></a></li>
@@ -1239,7 +1038,9 @@
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.render"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.render()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.reset"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.reset()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.rewards"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.rewards</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.scorecard"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.scorecard()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.seconds_per_time_step"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.seconds_per_time_step</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.set_experiment_identity"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.set_experiment_identity()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.step"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.step()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.terminated"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.terminated</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.multi_community.html#citylearn.multi_community.MultiCommunityEnv.time_step"><code class="docutils literal notranslate"><span class="pre">MultiCommunityEnv.time_step</span></code></a></li>
@@ -1271,6 +1072,7 @@
 <li class="toctree-l2"><a class="reference internal" href="citylearn.power_outage.html#citylearn.power_outage.PowerOutage"><code class="docutils literal notranslate"><span class="pre">PowerOutage</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.power_outage.html#citylearn.power_outage.PowerOutage.get_signals"><code class="docutils literal notranslate"><span class="pre">PowerOutage.get_signals()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.power_outage.html#citylearn.power_outage.PowerOutage.random_seed"><code class="docutils literal notranslate"><span class="pre">PowerOutage.random_seed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.power_outage.html#citylearn.power_outage.PowerOutage.random_stream_version"><code class="docutils literal notranslate"><span class="pre">PowerOutage.random_stream_version</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.power_outage.html#citylearn.power_outage.ReliabilityMetricsPowerOutage"><code class="docutils literal notranslate"><span class="pre">ReliabilityMetricsPowerOutage</span></code></a><ul>
@@ -1291,19 +1093,36 @@
 <li class="toctree-l2"><a class="reference internal" href="citylearn.preprocessing.html#citylearn.preprocessing.RemoveFeature"><code class="docutils literal notranslate"><span class="pre">RemoveFeature</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="citylearn.random_streams.html">citylearn.random_streams module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.derived_seed"><code class="docutils literal notranslate"><span class="pre">derived_seed()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.generator"><code class="docutils literal notranslate"><span class="pre">generator()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.namespace_parts"><code class="docutils literal notranslate"><span class="pre">namespace_parts()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.namespaced_key"><code class="docutils literal notranslate"><span class="pre">namespaced_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.parse_random_stream_namespace"><code class="docutils literal notranslate"><span class="pre">parse_random_stream_namespace()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.parse_random_stream_version"><code class="docutils literal notranslate"><span class="pre">parse_random_stream_version()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.partial_load_simulation_seed"><code class="docutils literal notranslate"><span class="pre">partial_load_simulation_seed()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.seed_sequence"><code class="docutils literal notranslate"><span class="pre">seed_sequence()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.spawn_key"><code class="docutils literal notranslate"><span class="pre">spawn_key()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.random_streams.html#citylearn.random_streams.stream_id"><code class="docutils literal notranslate"><span class="pre">stream_id()</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="citylearn.reward_function.html">citylearn.reward_function module</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.ComfortReward"><code class="docutils literal notranslate"><span class="pre">ComfortReward</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.ComfortReward.VERSIONS"><code class="docutils literal notranslate"><span class="pre">ComfortReward.VERSIONS</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.ComfortReward.band"><code class="docutils literal notranslate"><span class="pre">ComfortReward.band</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.ComfortReward.calculate"><code class="docutils literal notranslate"><span class="pre">ComfortReward.calculate()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.ComfortReward.get_required_observation_names"><code class="docutils literal notranslate"><span class="pre">ComfortReward.get_required_observation_names()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.ComfortReward.higher_exponent"><code class="docutils literal notranslate"><span class="pre">ComfortReward.higher_exponent</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.ComfortReward.lower_exponent"><code class="docutils literal notranslate"><span class="pre">ComfortReward.lower_exponent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.ComfortReward.version"><code class="docutils literal notranslate"><span class="pre">ComfortReward.version</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.Electric_Vehicles_Reward_Function"><code class="docutils literal notranslate"><span class="pre">Electric_Vehicles_Reward_Function</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.Electric_Vehicles_Reward_Function.VERSIONS"><code class="docutils literal notranslate"><span class="pre">Electric_Vehicles_Reward_Function.VERSIONS</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.Electric_Vehicles_Reward_Function.calculate"><code class="docutils literal notranslate"><span class="pre">Electric_Vehicles_Reward_Function.calculate()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.Electric_Vehicles_Reward_Function.calculate_ev_penalty"><code class="docutils literal notranslate"><span class="pre">Electric_Vehicles_Reward_Function.calculate_ev_penalty()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.Electric_Vehicles_Reward_Function.get_required_observation_names"><code class="docutils literal notranslate"><span class="pre">Electric_Vehicles_Reward_Function.get_required_observation_names()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.Electric_Vehicles_Reward_Function.version"><code class="docutils literal notranslate"><span class="pre">Electric_Vehicles_Reward_Function.version</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.IndependentSACReward"><code class="docutils literal notranslate"><span class="pre">IndependentSACReward</span></code></a><ul>
@@ -1318,9 +1137,18 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.MultiBuildingRewardFunction"><code class="docutils literal notranslate"><span class="pre">MultiBuildingRewardFunction</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.MultiBuildingRewardFunction.calculate"><code class="docutils literal notranslate"><span class="pre">MultiBuildingRewardFunction.calculate()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.MultiBuildingRewardFunction.ensure_building"><code class="docutils literal notranslate"><span class="pre">MultiBuildingRewardFunction.ensure_building()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.MultiBuildingRewardFunction.env_metadata"><code class="docutils literal notranslate"><span class="pre">MultiBuildingRewardFunction.env_metadata</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.MultiBuildingRewardFunction.get_required_observation_names"><code class="docutils literal notranslate"><span class="pre">MultiBuildingRewardFunction.get_required_observation_names()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.MultiBuildingRewardFunction.prune_dynamic_buildings"><code class="docutils literal notranslate"><span class="pre">MultiBuildingRewardFunction.prune_dynamic_buildings()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.MultiBuildingRewardFunction.reset"><code class="docutils literal notranslate"><span class="pre">MultiBuildingRewardFunction.reset()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.OutageUnservedEnergyReward"><code class="docutils literal notranslate"><span class="pre">OutageUnservedEnergyReward</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.OutageUnservedEnergyReward.calculate"><code class="docutils literal notranslate"><span class="pre">OutageUnservedEnergyReward.calculate()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.OutageUnservedEnergyReward.env_metadata"><code class="docutils literal notranslate"><span class="pre">OutageUnservedEnergyReward.env_metadata</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.OutageUnservedEnergyReward.get_required_observation_names"><code class="docutils literal notranslate"><span class="pre">OutageUnservedEnergyReward.get_required_observation_names()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.OutageUnservedEnergyReward.reset"><code class="docutils literal notranslate"><span class="pre">OutageUnservedEnergyReward.reset()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.reward_function.html#citylearn.reward_function.RewardFunction"><code class="docutils literal notranslate"><span class="pre">RewardFunction</span></code></a><ul>
@@ -1400,7 +1228,13 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.wrappers.html#citylearn.wrappers.DiscreteActionWrapper"><code class="docutils literal notranslate"><span class="pre">DiscreteActionWrapper</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.wrappers.html#citylearn.wrappers.DiscreteActionWrapper.action"><code class="docutils literal notranslate"><span class="pre">DiscreteActionWrapper.action()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.wrappers.html#citylearn.wrappers.DiscreteActionWrapper.action_grid"><code class="docutils literal notranslate"><span class="pre">DiscreteActionWrapper.action_grid()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="citylearn.wrappers.html#citylearn.wrappers.DiscreteActionWrapper.action_space"><code class="docutils literal notranslate"><span class="pre">DiscreteActionWrapper.action_space</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="citylearn.wrappers.html#citylearn.wrappers.DiscreteCombinations"><code class="docutils literal notranslate"><span class="pre">DiscreteCombinations</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.wrappers.html#citylearn.wrappers.DiscreteCombinations.count"><code class="docutils literal notranslate"><span class="pre">DiscreteCombinations.count()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="citylearn.wrappers.html#citylearn.wrappers.DiscreteCombinations.index"><code class="docutils literal notranslate"><span class="pre">DiscreteCombinations.index()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="citylearn.wrappers.html#citylearn.wrappers.DiscreteObservationWrapper"><code class="docutils literal notranslate"><span class="pre">DiscreteObservationWrapper</span></code></a><ul>
@@ -1485,6 +1319,7 @@
 
            </div>
           </div>
+
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="modules.html" class="btn btn-neutral float-left" title="citylearn" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="citylearn.agents.html" class="btn btn-neutral float-right" title="citylearn.agents package" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
@@ -1493,7 +1328,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2023, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy.</p>
+    <p>&#169; Copyright 2023-2026, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

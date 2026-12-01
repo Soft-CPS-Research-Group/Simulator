@@ -1,0 +1,17 @@
+[
+  {
+    "name": "stable (3.0.0)",
+    "version": "stable",
+    "path": ""
+  },
+  {
+    "name": "3.0.0",
+    "version": "3.0.0",
+    "path": "3.0.0/"
+  },
+  {
+    "name": "dev (master)",
+    "version": "dev",
+    "path": "dev/"
+  }
+]

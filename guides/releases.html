@@ -6,19 +6,19 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Releases &mdash; CityLearn 2.2.0 documentation</title>
+  <title>Releases &mdash; SoftCPS REC Simulator 3.0.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
       <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
       <link rel="stylesheet" type="text/css" href="../_static/sphinx-dropdown.css?v=995e94df" />
       <link rel="stylesheet" type="text/css" href="../_static/panels-bootstrap.min.css?v=21c0b90a" />
-      <link rel="stylesheet" type="text/css" href="../_static/citylearn.css?v=867a8231" />
+      <link rel="stylesheet" type="text/css" href="../_static/citylearn.css?v=cc618840" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=b21de401"></script>
+      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -28,7 +28,10 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Earlier releases" href="releases_archive.html" />
-    <link rel="prev" title="Publishing Guide" href="publishing.html" /> 
+    <link rel="prev" title="Publishing Guide" href="publishing.html" />
+ 
+<script src="../_static/version_switcher.js" defer></script>
+
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -40,7 +43,7 @@
           
           
           <a href="../index.html" class="icon icon-home">
-            CityLearn
+            SoftCPS REC Simulator
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -50,17 +53,21 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+
               <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Your first simulation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../overview/index.html">Core concepts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Features and configuration</a></li>
-<li class="toctree-l1"><a class="reference internal" href="migration.html">Moving an existing project to CityLearn v3</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Configure and run</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="running_simulations.html">Running Simulations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataset_catalogue.html">Dataset catalogue</a></li>
 <li class="toctree-l1"><a class="reference internal" href="schema_reference.html">Schema Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="schema_full_reference.html">Full Reference Schema</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dataset_reference.html">Dataset Reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="portugal_rec_datasets.html">Portugal REC Datasets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_unit_contract.html">Data Unit Contract</a></li>
@@ -74,46 +81,45 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="baselines.html">Baselines</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../kpis.html">KPIs</a></li>
-<li class="toctree-l1"><a class="reference internal" href="scorecard.html">How to read the scorecard</a></li>
-<li class="toctree-l1"><a class="reference internal" href="scorecard_kpi_names.html">Default scorecard KPI names</a></li>
-<li class="toctree-l1"><a class="reference internal" href="kpis_reference.html">KPIs Reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="KPI_V2_TREE.html">KPI v2 Naming Tree</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Visualize</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../ui.html">CityLearn UI</a></li>
 </ul>
-<p class="caption" role="heading"><span class="caption-text">Concepts and tutorials</span></p>
+<p class="caption" role="heading"><span class="caption-text">Tutorials and reference</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../overview/index.html">Core concepts</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../usage/index.html">Examples and tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../cli.html">Command Line Interface</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../api/modules.html">Python API</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../citylearn_challenge/index.html">The CityLearn Challenge</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../python_api.html">Python API</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Project</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../publications.html">Publications and applications</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../references.html">References</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="migration.html">Moving an existing project to CityLearn v3</a></li>
 <li class="toctree-l1"><a class="reference internal" href="validation.html">Validation and performance</a></li>
 <li class="toctree-l1"><a class="reference internal" href="developer_guide.html">Developer Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="publishing.html">Publishing Guide</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Releases</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#v3-0-0-2026-12-01">v3.0.0 — 2026-12-01</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#validation">Validation</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#v2-2-0-2026-11-17-aligned-with-citylearn-3-5-0">v2.2.0 — 2026-11-17 — aligned with CityLearn 3.5.0</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#what-s-new">What’s new</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#validation">Validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id1">Validation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#credits">Credits</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#v2-1-1-2026-11-16-native-bau-reference-for-static-entity-schemas">v2.1.1 — 2026-11-16 — native BAU reference for static entity schemas</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#what-s-fixed">What’s fixed</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#id1">Validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id2">Validation</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#v2-1-0-2026-11-13-storage-ev-lifecycle-and-compatibility">v2.1.0 — 2026-11-13 — storage, EV lifecycle and compatibility</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#id2">What’s new</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#id3">Validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id3">What’s new</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id4">Validation</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#v2-0-2-2026-11-05-reproducible-portugal-datasets-and-nested-downloads">v2.0.2 — 2026-11-05 — reproducible Portugal datasets and nested downloads</a></li>
@@ -128,6 +134,26 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="releases_archive.html">Earlier releases</a></li>
 </ul>
+<p class="caption" role="heading"><span class="caption-text">Detailed audits</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="independent_balance_audit.html">Independent balance audit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="energy_provenance.html">Energy provenance and carbon accounting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ev_departure_audit.html">EV departure audit: information quality and observed service</a></li>
+<li class="toctree-l1"><a class="reference internal" href="deferrable_service_audit.html">Deferrable appliance service audit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="kpi_family_audit.html">Auditing demand response, thermal service and equity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="temporal_reproducibility.html">Temporal coherence and reproducibility</a></li>
+<li class="toctree-l1"><a class="reference internal" href="experiment_comparisons.html">Paired comparisons and reference interpretation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="long_run_validation.html">Continuous campaign and resource evidence</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">History</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../citylearn_challenge/index.html">The CityLearn Challenge</a></li>
+</ul>
+
+<div id="citylearn-sidebar-versions" class="citylearn-sidebar-versions" hidden>
+  <p class="caption" role="heading"><span class="caption-text">Other versions</span></p>
+  <ul id="citylearn-version-list"></ul>
+</div>
 
         </div>
       </div>
@@ -135,7 +161,7 @@
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">CityLearn</a>
+          <a href="../index.html">SoftCPS REC Simulator</a>
       </nav>
 
       <div class="wy-nav-content">
@@ -152,6 +178,15 @@
   <hr/>
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+<div class="admonition note citylearn-version-note" role="note">
+  <p><span class="citylearn-version-switcher" hidden>Version:
+  <select id="citylearn-version-select" data-release="true"
+          aria-label="Documentation version" style="margin-right: 1em;"></select></span>
+  This is the documentation of CityLearn 3.0.0<span id="citylearn-version-badge"></span>. Use the version
+  selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
+  development documentation (<code>dev</code>).</p>
+</div>
+
            <div itemprop="articleBody">
              
   <section id="releases">
@@ -161,6 +196,38 @@ publication procedure are maintained in the <a class="reference internal" href="
 Historical validation links point to immutable evidence in Git history; they
 describe the scope of that release rather than a new execution on this checkout.</p>
 <p>Default release owner for this fork: <a class="reference external" href="https://github.com/calofonseca">&#64;calofonseca</a>.</p>
+<section id="v3-0-0-2026-12-01">
+<span id="v300--2026-12-01"></span><h2>v3.0.0 — 2026-12-01<a class="headerlink" href="#v3-0-0-2026-12-01" title="Link to this heading"></a></h2>
+<p>SoftCPS REC Simulator is aligned with
+<a class="reference external" href="https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.2">CityLearn 3.9.2</a>
+(commit <code class="docutils literal notranslate"><span class="pre">6d1db51d7d091467ecb70a6861c1040c8609ed9c</span></code>). The distribution remains
+<code class="docutils literal notranslate"><span class="pre">softcpsrecsimulator</span></code>, the import and CLI remain <code class="docutils literal notranslate"><span class="pre">citylearn</span></code>, and the repository
+continues to ship the 19 <code class="docutils literal notranslate"><span class="pre">ALADI</span> <span class="pre">*</span></code> datasets and <code class="docutils literal notranslate"><span class="pre">EC_Ermesinde</span></code>.
+Legacy ALADI and Ermesinde schemas use the current passive agent where their
+previous default was retired. Ermesinde exports are dated from 1 January 2025.</p>
+<ul class="simple">
+<li><p>Includes the upstream revisions to observations, action feedback, fault
+handling, storage and EV physics, deferred loads, electrical limits, BAU
+references and KPIs. Upstream notes cover
+<a class="reference external" href="https://github.com/citylearn-project/CityLearn/blob/v3.9.2/docs/releases.md">3.6.0 through 3.9.2</a>.</p></li>
+<li><p>Requires Python 3.10 or newer. Add the <code class="docutils literal notranslate"><span class="pre">parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">dynamics</span></code> or <code class="docutils literal notranslate"><span class="pre">rl</span></code> extra for
+Parquet data, LSTM thermal dynamics or the bundled RL controllers.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">flat</span></code> and <code class="docutils literal notranslate"><span class="pre">entity</span></code> observation contracts and KPI definitions changed.
+See <a class="reference internal" href="migration.html#upgrade-from-softcps-2-2-0-to-3-0-0"><span class="std std-ref">migration from 2.2.0</span></a>.</p></li>
+</ul>
+<section id="validation">
+<h3>Validation<a class="headerlink" href="#validation" title="Link to this heading"></a></h3>
+<p>On Linux with Python 3.10 and NumPy 2, the full suite had 3,743 passes and
+37 skips. A focused NumPy 1 run passed 152 tests. Physics, entity contracts,
+dataset rollouts, refactor parity and 18 Portuguese REC windows passed. The 20 SoftCPS
+datasets ran short episodes with their default agents. The performance smoke
+check passed on a separate rerun, and all five notebooks ran. The wheel and
+source distribution passed <code class="docutils literal notranslate"><span class="pre">twine</span> <span class="pre">check</span></code>, and the installed wheel passed a KPI,
+BAU and manifest export from outside the checkout. Four direct comparisons
+with CityLearn 3.9.2 matched across 244 transitions, including observations,
+actions, rewards and final KPIs in flat, entity and dynamic fault scenarios.</p>
+</section>
+</section>
 <section id="v2-2-0-2026-11-17-aligned-with-citylearn-3-5-0">
 <span id="v220--2026-11-17--aligned-with-citylearn-350"></span><h2>v2.2.0 — 2026-11-17 — aligned with CityLearn 3.5.0<a class="headerlink" href="#v2-2-0-2026-11-17-aligned-with-citylearn-3-5-0" title="Link to this heading"></a></h2>
 <p>Release maintainer: <strong>Tiago Fonseca</strong> (<a class="reference external" href="https://github.com/calofonseca">&#64;calofonseca</a>).</p>
@@ -220,8 +287,8 @@ while the shipped datasets match CityLearn 3.5.0. Generator tests that need such
 a build skip without it; the others run on <code class="docutils literal notranslate"><span class="pre">pt_rec_*</span></code>. See the
 <a class="reference internal" href="migration.html#upgrade-from-softcps-2-1-1-to-2-2-0"><span class="std std-ref">migration guide</span></a>.</p>
 </section>
-<section id="validation">
-<h3>Validation<a class="headerlink" href="#validation" title="Link to this heading"></a></h3>
+<section id="id1">
+<span id="validation-1"></span><h3>Validation<a class="headerlink" href="#id1" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p><strong>Tests.</strong> 1,741 passed and 35 skipped. Of the skips, 34 are Portugal generator tests that need a local <code class="docutils literal notranslate"><span class="pre">rec_pt_2023_*_v2</span></code> build, and one is Windows-only. With the 2.1.1 packages present as that build, all 149 Portugal tests passed. <code class="docutils literal notranslate"><span class="pre">test_energy_provenance_toggle</span></code> failed once under four parallel workers and passed when rerun alone. Its fixture copies the dataset into the shared user cache, which races between workers; CityLearn’s test fixture is the same.</p></li>
 <li><p><strong>Audits and packaging.</strong> The full audit passed: 16 physics scenarios, entity contracts, all 61 packaged datasets and refactor parity. The wheel and sdist passed <code class="docutils literal notranslate"><span class="pre">twine</span> <span class="pre">check</span></code>. The installed wheel passed the KPI, BAU and manifest export check outside the checkout.</p></li>
@@ -245,8 +312,8 @@ CityLearn 3.4.0 baselines and 3.5.0 datasets and aligned SoftCPS with CityLearn 
 </ul>
 <p>The BAU agent reads simulator state directly, so its actions and KPIs do not depend on the interface. Datasets, schemas and the API are unchanged.</p>
 </section>
-<section id="id1">
-<span id="validation-1"></span><h3>Validation<a class="headerlink" href="#id1" title="Link to this heading"></a></h3>
+<section id="id2">
+<span id="validation-2"></span><h3>Validation<a class="headerlink" href="#id2" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>The full suite passed locally (1,758 tests, 6 skipped), including a new regression test with static topology, the entity interface, EV SOC noise and <code class="docutils literal notranslate"><span class="pre">evaluate_v2()</span></code> with the BAU reference. The full audit passed: physics, entity contracts, all 61 packaged datasets and refactor parity.</p></li>
 <li><p>All 13 Portugal schemas completed a 96-step BAU run with <code class="docutils literal notranslate"><span class="pre">evaluate_v2()</span></code> and the BAU reference. The 12 that also complete on 2.1.0 gave identical KPIs. REC-30 robustness, which failed on 2.1.0, now completes. Windows beyond 96 steps were not rerun.</p></li>
@@ -257,8 +324,8 @@ CityLearn 3.4.0 baselines and 3.5.0 datasets and aligned SoftCPS with CityLearn 
 <section id="v2-1-0-2026-11-13-storage-ev-lifecycle-and-compatibility">
 <span id="v210--2026-11-13--storage-ev-lifecycle-and-compatibility"></span><h2>v2.1.0 — 2026-11-13 — storage, EV lifecycle and compatibility<a class="headerlink" href="#v2-1-0-2026-11-13-storage-ev-lifecycle-and-compatibility" title="Link to this heading"></a></h2>
 <p>Release maintainer: <strong>Tiago Fonseca</strong> (<a class="reference external" href="https://github.com/calofonseca">&#64;calofonseca</a>).</p>
-<section id="id2">
-<span id="whats-new-1"></span><h3>What’s new<a class="headerlink" href="#id2" title="Link to this heading"></a></h3>
+<section id="id3">
+<span id="whats-new-1"></span><h3>What’s new<a class="headerlink" href="#id3" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p><strong>Battery and EV physics.</strong> A battery starts from its configured SOC on activation, including below the discharge reserve. The same EV keeps its identity and its battery evolves through charger removal, re-entry and handover. The energy ledger records standby losses, mobility and explicit arrival energy. CSV and Parquet exports identify the charger that served the vehicle.</p></li>
 <li><p><strong>BAU and KPIs.</strong> The controller and native BAU use matching equipment, PV settings and outages. The BAU cache retains the latest reference. Cost and net-exchange ratios, community-market comparisons and portfolio aggregation are corrected.</p></li>
@@ -266,8 +333,8 @@ CityLearn 3.4.0 baselines and 3.5.0 datasets and aligned SoftCPS with CityLearn 
 </ul>
 <p>The Portugal datasets and market settings are preserved. The package is still <code class="docutils literal notranslate"><span class="pre">softcpsrecsimulator</span></code> and the Python import is <code class="docutils literal notranslate"><span class="pre">citylearn</span></code>. Use the <code class="docutils literal notranslate"><span class="pre">parquet</span></code> extra for Portugal. Results involving the corrected paths may differ from 2.0.2. Rerun the controller and reference together when comparing those cases.</p>
 </section>
-<section id="id3">
-<span id="validation-2"></span><h3>Validation<a class="headerlink" href="#id3" title="Link to this heading"></a></h3>
+<section id="id4">
+<span id="validation-3"></span><h3>Validation<a class="headerlink" href="#id4" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>The backport passed 1,762 local tests on NumPy 1, with one Windows-only skip, and 16 physical audits. The Portugal mobility tests were run on both NumPy versions after the phase-power verification fix.</p></li>
 <li><p>Short runs covered 4, 30 and 100 members, including active outages in Premium All-in. Market KPIs reconciled against the interval totals. A BAU self-comparison gave a ratio of 1 for every defined relative KPI.</p></li>
@@ -508,6 +575,7 @@ remain separate metrics. No empirical equipment calibration is claimed.</p>
 
            </div>
           </div>
+
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="publishing.html" class="btn btn-neutral float-left" title="Publishing Guide" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="releases_archive.html" class="btn btn-neutral float-right" title="Earlier releases" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
@@ -516,7 +584,7 @@ remain separate metrics. No empirical equipment calibration is claimed.</p>
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2023, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy.</p>
+    <p>&#169; Copyright 2023-2026, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

@@ -14,7 +14,6 @@ Subpackages
 
    citylearn.agents
    citylearn.end_use_load_profiles
-   citylearn.internal
    citylearn.utils
 
 Submodules
@@ -27,6 +26,7 @@ Submodules
    citylearn.building
    citylearn.citylearn
    citylearn.community_dataset
+   citylearn.comparison
    citylearn.cost_function
    citylearn.data
    citylearn.dynamics
@@ -38,6 +38,7 @@ Submodules
    citylearn.occupant
    citylearn.power_outage
    citylearn.preprocessing
+   citylearn.random_streams
    citylearn.reward_function
    citylearn.rl
    citylearn.utilities

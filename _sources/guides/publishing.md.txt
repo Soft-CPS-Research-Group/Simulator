@@ -35,7 +35,7 @@ alone does not prove that local changes have been published.
 
 For an authorised release, commit with the normal maintainer identity and push the
 reviewed release commit to `origin/master` once. Wait for its CI before publishing.
-The current CI covers Python 3.9, 3.10 and 3.12 with NumPy 2, Python 3.10 with
+The current CI covers Python 3.10 through 3.14 with NumPy 2, Python 3.10 with
 NumPy 1, lint, tests, runtime audits, performance smoke and installed-wheel exports. Then create an unused release tag for
 the approved commit:
 
