@@ -9,7 +9,7 @@ Portuguese version: [pt/releases.md](pt/releases.md).
 
 Default release owner for this fork: [@calofonseca](https://github.com/calofonseca).
 
-## v3.0.0 — Unreleased
+## v3.0.0 — 2026-12-01
 
 SoftCPS REC Simulator is aligned with
 [CityLearn 3.9.2](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.2)
@@ -31,12 +31,14 @@ previous default was retired. Ermesinde exports are dated from 1 January 2025.
 ### Validation
 
 On Linux with Python 3.10 and NumPy 2, the full suite had 3,743 passes and
-37 skips. A focused NumPy 1 run passed 152 tests. Physics, entity contracts, dataset
-rollouts, refactor parity and 18 Portuguese REC windows passed. The 20 SoftCPS
+37 skips. A focused NumPy 1 run passed 152 tests. Physics, entity contracts,
+dataset rollouts, refactor parity and 18 Portuguese REC windows passed. The 20 SoftCPS
 datasets ran short episodes with their default agents. The performance smoke
 check passed on a separate rerun, and all five notebooks ran. The wheel and
 source distribution passed `twine check`, and the installed wheel passed a KPI,
-BAU and manifest export from outside the checkout.
+BAU and manifest export from outside the checkout. Four direct comparisons
+with CityLearn 3.9.2 matched across 244 transitions, including observations,
+actions, rewards and final KPIs in flat, entity and dynamic fault scenarios.
 
 ## v2.2.0 — 2026-11-17 — aligned with CityLearn 3.5.0
 

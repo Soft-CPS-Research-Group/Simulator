@@ -9,7 +9,7 @@ compatibilidade, alterações de contratos e âmbito da validação.
 
 Responsavel default por releases deste fork: [@calofonseca](https://github.com/calofonseca).
 
-## v3.0.0 — Por publicar
+## v3.0.0 — 2026-12-01
 
 O SoftCPS REC Simulator está alinhado com o
 [CityLearn 3.9.2](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.2).
@@ -38,7 +38,10 @@ das REC portuguesas. Os 20 datasets SoftCPS correram episódios curtos com os
 agentes predefinidos. O teste de desempenho passou numa repetição isolada e
 foram executados os cinco notebooks. O wheel e a distribuição de código-fonte
 passaram o `twine check`. O wheel instalado exportou KPIs, BAU e manifesto a
-partir de um diretório fora do checkout.
+partir de um diretório fora do checkout. Quatro comparações diretas com o
+CityLearn 3.9.2 deram resultados idênticos nas observações, ações, recompensas
+e KPIs finais, ao longo de 244 transições em cenários flat, entity e com falhas
+e topologia dinâmica.
 
 ## v2.2.0 — 2026-11-17 — alinhada com o CityLearn 3.5.0
 
