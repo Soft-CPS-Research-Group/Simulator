@@ -2,10 +2,12 @@
 
 NumPy 2 (NEP 50) evaluates ``float32_scalar <op> python_number`` in float32 where NumPy 1 used
 float64, and compares such operands in float32. Unhandled, that shifts every result by float32
-rounding from the first step on. The reference below was recorded with NumPy 1.26; CI runs this
-test under NumPy 1.x and 2.x.
+rounding from the first step on. The reference was recorded with NumPy 1.26; CI runs this test
+under NumPy 1.x and 2.x, so both NumPy versions must reproduce it.
 
-Regenerate (NumPy 1.x only, after a reviewed change of results):
+The reference holds physics version 2 with the 'v2' random streams. The physics version 1 reference,
+the physics and random streams of CityLearn 3.6.0, was removed with version 1 in CityLearn 3.8.1 (#466).
+Regenerate the reference (NumPy 1.x only, after a reviewed change of results):
 ``python tests/test_numpy_version_independence.py --write``.
 """
 
@@ -20,7 +22,8 @@ import pytest
 from citylearn.citylearn import CityLearnEnv
 
 ROOT = Path(__file__).resolve().parents[1]
-REFERENCE = Path(__file__).resolve().parent/'data'/'numpy_version_reference.json'
+# The 'v2' random streams (SeedSequence and PCG64) give the same output under every NumPy version.
+REFERENCE = Path(__file__).resolve().parent/'data'/'numpy_version_reference_physics_v2.json'
 STEPS = 48
 # Far above cross-platform rounding noise, far below the float32 drift NumPy 2 introduced.
 RTOL = 1.0e-9

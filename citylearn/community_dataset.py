@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from citylearn.energy_model import Battery
 from citylearn.building import Building
+from citylearn.utilities import parse_bool
 
 
 class InventoryBuilding(Building):
@@ -58,8 +59,13 @@ class InventoryBattery(Battery):
                    headroom/self.charging_efficiency*3600/self.seconds_per_time_step)
 
     def get_max_output_power(self, energy_init=None):
-        # Call Battery input directly: its output method delegates back to input.
-        return min(self.max_discharge_kw, Battery.get_max_input_power(self, energy_init))
+        return min(self.max_discharge_kw, Battery.get_max_output_power(self, energy_init))
+
+    def _step_share_power(self, charging, energy_init):
+        if charging:
+            # The charge power limits only: the SOC headroom limits the energy, not the transfer rate.
+            return min(self.max_charge_kw, Battery.get_max_input_power(self, energy_init))
+        return super()._step_share_power(charging, energy_init)
 
     def get_current_efficiency(self, power):
         return (self.charging_efficiency if self._charging else self.discharging_efficiency)**2
@@ -67,6 +73,14 @@ class InventoryBattery(Battery):
     def charge(self, energy):
         self._charging = energy >= 0
         super().charge(energy)
+
+    def preview_charge(self, energy):
+        charging = self._charging
+        self._charging = energy >= 0
+        try:
+            return super().preview_charge(energy)
+        finally:
+            self._charging = charging
 
     def get_metadata(self):
         return {**super().get_metadata(), 'max_charge_kw': self.max_charge_kw,
@@ -91,7 +105,35 @@ def configure_tariffs(env, config):
         if not len(values) or not np.isfinite(values).all():
             raise ValueError('Community tariffs must be finite and nonempty')
         env.community_tariffs[name] = values
-    env.community_market_local_enabled = bool(config.get('local_trading_enabled', True))
+    # parse_bool, as for 'enabled': bool('false') is True.
+    local_trading = config.get('local_trading_enabled', True)
+    # An explicit null keeps its previous meaning (bool(None) is False).
+    env.community_market_local_enabled = False if local_trading is None else parse_bool(
+        local_trading, default=True, path='community_market.local_trading_enabled'
+    )
+
+
+def settlement_price_arrays(env, name, time_steps, grid_import_prices):
+    """`settlement_prices` for many steps of one member: grid export, local buy and local sell price arrays."""
+    time_steps = np.asarray(time_steps, dtype='int64')
+    grid_import_prices = np.asarray(grid_import_prices, dtype='float64')
+    tariffs = getattr(env, 'community_tariffs', {}).get(name)
+    ratio = getattr(env, 'community_market_sell_ratio', None)
+    if tariffs is None and type(ratio) in (float, int, np.float64):
+        local = ratio*grid_import_prices
+        export = np.full(len(time_steps), float(getattr(env, 'community_market_grid_export_price', 0.0)), dtype='float64')
+        return export, local, local
+    if tariffs is not None:
+        offset = int(getattr(getattr(env, 'episode_tracker', None), 'episode_start_time_step', 0) or 0)
+        index = offset + time_steps
+        if len(index) and (index.min() < 0 or index.max() >= len(tariffs)):
+            raise ValueError('Community tariff series does not cover this episode')
+        values = np.asarray(tariffs, dtype='float64')[index] if len(index) else np.zeros((0, 3), dtype='float64')
+        return values[:, 0], values[:, 1], values[:, 2]
+    # Any other ratio type keeps the scalar arithmetic of settlement_prices.
+    prices = [settlement_prices(env, name, t, float(p)) for t, p in zip(time_steps.tolist(), grid_import_prices)]
+    columns = list(zip(*prices)) or [(), (), ()]
+    return tuple(np.array(c, dtype='float64') for c in columns)
 
 
 def settlement_prices(env, name, time_step, grid_import_price):

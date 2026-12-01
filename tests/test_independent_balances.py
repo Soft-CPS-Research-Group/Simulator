@@ -2,7 +2,6 @@
 
 from copy import deepcopy
 import json
-from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
@@ -12,12 +11,15 @@ from citylearn.internal.balance_audit import (
     BalanceAuditError,
     weighted_imports,
     FlowNetwork,
+    LabelSpace,
+    total,
 )
 from test_deferrable_appliance_integration import (
     _schema_with_deferrable_appliance,
     _zero_entity_payload,
 )
 from test_market_phase_invariants import _write_residual_market_schema
+from private_access import provenance_service, runtime_service, topology_service
 
 
 def scenario(
@@ -33,6 +35,10 @@ def scenario(
     negative=False,
     unknown_carbon=False,
 ):
+    """Two members with storage, PV, an EV charger, a washer, a community market and optional outages.
+
+    ``outage`` is a bool (outage at steps 2 and 3) or a list of eight 0/1 flags.
+    """
     path = _schema_with_deferrable_appliance(tmp_path, earliest=0, latest=1)
     schema = json.loads(path.read_text())
     schema.update(
@@ -47,7 +53,8 @@ def scenario(
     schema["community_market"] = {
         "enabled": True,
         "local_price_ratio_to_grid_import": 0.8,
-        "grid_export_price": 0.05,
+        # Version 1 pays nothing for exports and rejects a non-zero price (#366).
+        "grid_export_price": 0.05 if version == 2 else 0.0,
         "settlement_version": version,
         "import_member_weights": {"Building_1": 2.0, "Building_2": 1.0},
     }
@@ -92,10 +99,13 @@ def scenario(
         f = frame.copy()
         f["non_shiftable_load"] = load
         f["solar_generation"] = pv
-        f["power_outage"] = [0, 0, 1, 1, 0, 0, 0, 0] if outage else 0
+        if isinstance(outage, (list, tuple)):
+            f["power_outage"] = [int(v) for v in outage]
+        else:
+            f["power_outage"] = [0, 0, 1, 1, 0, 0, 0, 0] if outage else 0
         f.to_csv(path.parent / (name + ".csv"), index=False)
         schema["buildings"][name]["power_outage"] = {
-            "simulate_power_outage": bool(outage)
+            "simulate_power_outage": bool(outage) if not isinstance(outage, (list, tuple)) else any(outage)
         }
     carbon = pd.read_csv(path.parent / "carbon_intensity.csv")
     carbon["carbon_intensity"] = [0.2, 0.6, 0.1, 0.7, 0.15, 0.4, 0.1, 0.2]
@@ -155,8 +165,7 @@ def test_joint_equipment_sharing_losses_and_carbon(tmp_path, seconds, fast):
     try:
         env.reset()
         with IndependentBalanceAudit(env) as audit:
-            original = deepcopy(env.observations)
-            step = env._runtime_service.step_without_feedback if fast else env.step
+            step = runtime_service(env).step_without_feedback if fast else env.step
             while not env.terminated:
                 t = env.time_step
                 step(
@@ -216,7 +225,7 @@ def test_history_survives_exit_and_recommissioning(tmp_path, kind):
         assert any(
             r["destination"] == "asset_exit" for r in result["source_destinations"]
         )
-        history = env._topology_service.historical_storages("Building_1")
+        history = topology_service(env).historical_storages("Building_1")
         assert len(history) == 2
         # Querying must not consume source or destination evidence.
         before = deepcopy(result["source_destinations"])
@@ -293,12 +302,12 @@ def test_audit_is_passive_restores_runtime_and_has_no_reset_leak(tmp_path):
     env = scenario(tmp_path)
     try:
         env.reset()
-        method = env._runtime_service._step_once
+        method = runtime_service(env)._step_once
         with IndependentBalanceAudit(env) as audit:
             while not env.terminated:
                 env.step(commands(env, [0.0, 0.0]))
             first = audit.finish()
-        assert env._runtime_service._step_once == method
+        assert runtime_service(env)._step_once == method
         env.reset()
         with IndependentBalanceAudit(env) as audit:
             while not env.terminated:
@@ -316,14 +325,14 @@ def test_corrupted_accounting_is_detected_without_using_it_as_expected(tmp_path)
         with IndependentBalanceAudit(env) as audit:
             while not env.terminated:
                 env.step(commands(env, [0.0, 0.0]))
-            source = env._provenance_service.source_destinations
+            source = provenance_service(env).source_destinations
 
             def wrong():
                 rows = source()
                 rows[0]["energy_kwh"] += 0.1
                 return rows
 
-            env._provenance_service.source_destinations = wrong
+            provenance_service(env).source_destinations = wrong
             with pytest.raises(BalanceAuditError, match="provenance"):
                 audit.finish()
     finally:
@@ -371,7 +380,7 @@ def test_unused_pv_in_outage_is_curtailment_not_useful_load(tmp_path):
             while not env.terminated:
                 env.step([np.zeros(env.action_space[0].shape)])
             report = audit.finish()
-        summary = env._provenance_service.summary()[1]
+        summary = provenance_service(env).summary()[1]
         assert summary["pv_load_kwh"] == 0
         assert summary["pv_curtailment_kwh"] == pytest.approx(4.5)
         assert summary["pv_useful_building_ratio"] == 0
@@ -542,3 +551,280 @@ def test_unknown_grid_carbon_keeps_unknown_energy_cohort(tmp_path):
         )
     finally:
         env.close()
+
+
+def test_residual_tolerance_scales_with_the_gross_flow_and_still_catches_1e_3_kwh(tmp_path):
+    # A balance residual is the difference of the window's source total and its destination flows, so its
+    # rounding grows with that gross flow. On citylearn_three_phase_electrical_service_demo with the BAU over
+    # 336 steps it was 1.2e-5 kWh on about 14.5 MWh of gross grid flow, above the fixed 1e-5 kWh floor.
+    env = scenario(tmp_path)
+    try:
+        env.reset()
+        audit = IndependentBalanceAudit(env)
+        gross = 14_500.0
+        audit.check("grid_balance_residual_kwh", -6.5e-6, 5.1e-6, scale=gross)
+        with pytest.raises(BalanceAuditError, match="grid_balance_residual_kwh"):
+            audit.check("grid_balance_residual_kwh", -6.5e-6, 5.1e-6)
+        for error in (1e-3, -1e-3):
+            with pytest.raises(BalanceAuditError, match="grid_balance_residual_kwh"):
+                audit.check("grid_balance_residual_kwh", error, 0.0, scale=gross)
+        assert IndependentBalanceAudit.residual_scales(
+            {"external_import_kwh": 10.0, "grid_load_kwh": 6.0, "grid_grid_export_kwh": 4.0}
+        )["grid_balance_residual_kwh"] == pytest.approx(20.0)
+    finally:
+        env.close()
+
+
+def test_cohort_tolerance_scales_with_the_member_gross_flow_and_still_catches_1e_3_kwh(tmp_path):
+    # #488: the ledger derives a member's load from its float32 net exchange and the audit sums the device
+    # series, so the rounding of a cohort grows with the gross flow of the member bus, not with the cohort.
+    # Over a year of citylearn_challenge_2022_phase_all_plus_evs, ('grid', b, b, 'load') was 112.180627
+    # against 112.180648 kWh, above the fixed 1e-5 kWh + 1e-7 relative tolerance.
+    env = scenario(tmp_path)
+    try:
+        env.reset()
+        with IndependentBalanceAudit(env) as audit:
+            while not env.terminated:
+                env.step(commands(env, [0.5, -0.4], start=env.time_step == 0))
+            assert audit.finish()["status"] == "pass"
+            service = provenance_service(env)
+            source = service.source_destinations
+            row = next(r for r in source() if r["origin"] == "grid" and r["destination"] == "load")
+            key = tuple(row[k] for k in ("origin", "producer", "recipient", "destination"))
+            gross = audit.gross_flows[row["recipient"]][0]
+            assert gross > row["energy_kwh"] > 0.0
+
+            def shifted(error):
+                def rows():
+                    result = source()
+                    for r in result:
+                        if tuple(r[k] for k in ("origin", "producer", "recipient", "destination")) == key:
+                            r["energy_kwh"] += error
+                    return result
+                return rows
+
+            # A rounding error above the old tolerance but within half of the gross-flow term passes.
+            rounding = audit.atol + 2.0 * audit.rtol * row["energy_kwh"] + 0.5 * audit.flow_rtol * gross
+            service.source_destinations = shifted(rounding)
+            audit._check_cohorts()
+            # A 1e-3 kWh loss in the cohort still fails.
+            for error in (1e-3, -1e-3):
+                service.source_destinations = shifted(error)
+                with pytest.raises(BalanceAuditError, match=r"^provenance \('grid', .*'load'\) kwh: "):
+                    audit._check_cohorts()
+    finally:
+        env.close()
+
+
+def test_rounded_terminal_series_does_not_unbalance_the_audit_network(tmp_path):
+    # #488: the audit balanced each member bus with the float32 terminal series of its storage and chargers,
+    # while the network charged and discharged the batteries with their journal. The rounding of the
+    # series left every bus out of balance by a few 1e-9 kWh, below the per-interval tolerance, and over a
+    # long window the network lost that energy between its sources and destinations: 6.5e-5 kWh of grid
+    # energy in one day of citylearn_three_phase_electrical_service_demo_15s_parquet. A larger rounding,
+    # 8e-6 kWh per interval, is added here to the series the audit reads, but not to the net exchange or
+    # to the journal.
+    env = scenario(tmp_path)
+    try:
+        env.reset()
+        with IndependentBalanceAudit(env) as audit:
+            record = audit.record
+
+            def rounded_record():
+                t = int(env.time_step)
+                for b in env.buildings:
+                    battery = b.electrical_storage
+                    battery.set_electricity_consumption(
+                        float(battery.electricity_consumption[t]) + 8e-6, time_step=t, enforce_polarity=False,
+                    )
+                record()
+
+            audit.record = rounded_record
+            while not env.terminated:
+                env.step(commands(env, [0.5, -0.4], start=env.time_step == 0))
+            report = audit.finish(check_kpis=False)
+            sources = sum(float(value[0]) for value in audit.sources.values())
+        destinations = sum(row["energy_kwh"] for row in report["source_destinations"])
+        # Every source kWh reaches a destination.
+        assert abs(sources - destinations) < 1e-9
+        assert report["status"] == "pass"
+    finally:
+        env.close()
+
+
+def test_a_discharge_rounding_above_the_removed_energy_creates_no_energy(tmp_path):
+    # #488: the SOC is float32, so a discharge can deliver slightly more AC energy than the stored energy it
+    # removes (4e-7 kWh for an EV discharge of citylearn_three_phase_electrical_service_demo_15s_parquet).
+    # The audit accepted that negative loss within its tolerance but moved the whole AC energy out of the
+    # storage node, so its destinations exceeded its sources by the sum of those roundings. Here the second
+    # member's battery is lossless and each of its discharges delivers 1e-6 kWh more than it removes.
+    env = scenario(tmp_path)
+    try:
+        battery = env.buildings[1].electrical_storage
+        battery.power_efficiency_curve = [[0.0, 1.0], [1.0, 1.0]]
+        battery.set_rated_efficiency(1.0)
+        env.reset()
+        record_event = battery._record_energy_event
+
+        def rounded(kind, before, after, terminal=0.0):
+            if kind == "transfer" and terminal < 0.0:
+                assert terminal == pytest.approx(float(after) - float(before), abs=1e-6)
+                terminal -= 1e-6
+            record_event(kind, before, after, terminal)
+
+        battery._record_energy_event = rounded
+        with IndependentBalanceAudit(env) as audit:
+            while not env.terminated:
+                env.step(commands(env, [0.5, -0.4], start=env.time_step == 0))
+            report = audit.finish(check_kpis=False)
+            sources = sum(float(value[0]) for value in audit.sources.values())
+        destinations = sum(row["energy_kwh"] for row in report["source_destinations"])
+        assert abs(sources - destinations) < 1e-9
+        assert report["status"] == "pass"
+    finally:
+        env.close()
+
+
+def test_vectorised_check_takes_one_gross_flow_per_value(tmp_path):
+    env = scenario(tmp_path)
+    try:
+        env.reset()
+        audit = IndependentBalanceAudit(env)
+        audit.atol, audit.rtol, audit.flow_rtol = 1e-9, 0.0, 1e-8
+        actual = np.array([1.0, 2.0, 3.0])
+        expected = actual + np.array([0.0, 5e-6, 5e-6])
+        audit.check_many("value", actual, expected, scale=np.array([0.0, 1000.0, 1000.0]))
+        with pytest.raises(BalanceAuditError, match=r"^value_2: .*tolerance=1e-06$"):
+            audit.check_many(lambda k: f"value_{k}", actual, expected, scale=np.array([0.0, 1000.0, 100.0]))
+    finally:
+        env.close()
+
+
+def test_a_1e_3_kwh_district_imbalance_fails_the_audit(tmp_path):
+    env = scenario(tmp_path)
+    try:
+        env.reset()
+        with IndependentBalanceAudit(env) as audit:
+            while not env.terminated:
+                env.step(commands(env, [0.5, -0.4], start=env.time_step == 0))
+            assert audit.finish()["status"] == "pass"
+            summary = provenance_service(env).summary
+
+            def imbalanced():
+                members, district = summary()
+                district = dict(district, grid_balance_residual_kwh=district["grid_balance_residual_kwh"] + 1e-3)
+                return members, district
+
+            provenance_service(env).summary = imbalanced
+            with pytest.raises(BalanceAuditError, match="grid_balance_residual_kwh"):
+                audit.finish()
+    finally:
+        env.close()
+
+
+def _sequential(audit, label, actual, expected, scale=0.0):
+    for k, (a, e) in enumerate(zip(actual, expected)):
+        audit.check(label(k) if callable(label) else label, a, e, scale)
+
+
+@pytest.mark.parametrize("bad", [None, 0, 3, 5])
+def test_vectorised_checks_match_one_check_per_value(tmp_path, bad):
+    # #401: the per-step residual and cohort checks are vectorised; the rule, the count, the
+    # maxima and the first failing value must be those of one `check` call per value.
+    env = scenario(tmp_path)
+    try:
+        env.reset()
+        actual = np.array([1.0, -2.0, 3.0, 0.5, 1e-7, 4.0])
+        expected = actual + np.array([1e-7, -3e-6, 2e-6, 0.0, -1e-6, 5e-6])
+        if bad is not None:
+            expected[bad] += 1e-3
+        if bad is not None and bad < 5:
+            expected[5] += 1.0  # a later failure must not be the one reported
+        results = []
+        for method in ("sequential", "vectorised"):
+            audit = IndependentBalanceAudit(env)
+            start = audit.check_count
+            run = (lambda *a: _sequential(audit, *a)) if method == "sequential" else audit.check_many
+            try:
+                run(lambda k: f"value_{k}", actual, expected)
+                error = None
+            except BalanceAuditError as e:
+                error = str(e)
+            results.append((error, audit.check_count - start, audit.max_error, audit.max_scaled_error))
+        assert results[0] == results[1]
+        assert (results[0][0] is None) == (bad is None)
+        if bad is not None:
+            assert results[0][0].startswith(f"value_{bad}:")
+    finally:
+        env.close()
+
+
+def test_flow_network_node_imbalance_is_reported_with_the_same_label():
+    graph = FlowNetwork()
+    a = graph.node(2.0, {("pv", "A"): np.array([2.0, 0.0])})
+    b = graph.node(1.0)
+    graph.edge(a, b, 1.0)
+    graph.sink(a, ("A", "load"), 1.0)
+    graph.sink(b, ("B", "load"), 0.9)  # b receives 1.0 but only 0.9 leaves it
+
+    def check(label, actual, expected):
+        if abs(actual - expected) > 1e-9:
+            raise BalanceAuditError(label)
+
+    with pytest.raises(BalanceAuditError, match="^node_1_output$"):
+        graph.solve(check)
+    env_free = IndependentBalanceAudit.__new__(IndependentBalanceAudit)
+    env_free.atol, env_free.rtol, env_free.flow_rtol = 1e-9, 0.0, 0.0
+    env_free.check_count, env_free.max_error, env_free.max_scaled_error = 0, 0.0, 0.0
+    with pytest.raises(BalanceAuditError, match="^node_1_output: actual=0.9"):
+        graph.solve(env_free.check, env_free.check_many)
+
+
+def test_a_provenance_error_injected_mid_run_fails_at_that_step(tmp_path):
+    env = scenario(tmp_path)
+    try:
+        env.reset()
+        with IndependentBalanceAudit(env):
+            env.step(commands(env, [0.5, -0.4], start=True))
+            source = provenance_service(env).source_destinations
+
+            def wrong():
+                rows = source()
+                rows[-1]["carbon_kgco2"] += 1e-3
+                return rows
+
+            provenance_service(env).source_destinations = wrong
+            with pytest.raises(BalanceAuditError, match=r"^provenance \(.* kgco2: "):
+                env.step(commands(env, [0.5, -0.4]))
+    finally:
+        env.close()
+
+
+def test_array_bags_match_the_dict_bags_of_the_flow_network():
+    # #401: the audit keeps its bags as arrays over a LabelSpace; the network must give the same energy
+    # and carbon per sink and label as with dict bags.
+    def build(space=None):
+        graph = FlowNetwork(space)
+        pv = graph.node(5.0, {("pv", "new"): np.array([5.0, 0.0])})
+        old = graph.node(2.0, {("grid", "old"): np.array([2.0, 0.4]), ("unknown", "x"): np.array([0.0, 0.0])})
+        stored = graph.node(6.0)
+        graph.edge(pv, stored, 4.0)
+        graph.edge(old, stored, 2.0)
+        graph.sink(pv, ("M", "loss"), 1.0)
+        graph.sink(stored, ("M", "stored"), 4.0)
+        graph.sink(stored, ("M", "stored"), 2.0)
+        return graph
+
+    def check(label, a, b):
+        assert a == pytest.approx(b, abs=1e-10), label
+
+    dense = build().solve(check)[0]
+    space = LabelSpace()
+    arrays = build(space).solve(check)[0]
+    assert set(arrays) == set(dense)
+    for key, bag in dense.items():
+        values = space.fit(arrays[key])
+        for label, value in bag.items():
+            expected = values[space.index[label]] if label in space.index else np.zeros(2)
+            np.testing.assert_allclose(expected, value, rtol=0, atol=1e-15)
+        assert total(values) == pytest.approx(total(bag), abs=1e-15)

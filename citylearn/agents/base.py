@@ -5,7 +5,8 @@ import numpy as np
 from citylearn.base import Environment
 from citylearn.citylearn import CityLearnEnv
 
-LOGGER = logging.getLogger()
+LOGGER = logging.getLogger(__name__)
+
 
 def get_env_attr(env, name: str):
     """Read an attribute from the outermost wrapper that defines it, else from the base environment.
@@ -18,8 +19,34 @@ def get_env_attr(env, name: str):
     return getter(name) if callable(getter) else getattr(env, name)
 
 
+def is_entity_interface(env) -> bool:
+    """Whether ``env`` (or the environment it wraps) uses the entity interface."""
+
+    return str(getattr(env.unwrapped, 'interface', 'flat')).lower() == 'entity'
+
+
+def require_flat_interface(env, agent_name: str):
+    """Raise a clear error for agents that read flat observation vectors."""
+
+    if is_entity_interface(env):
+        raise ValueError(
+            f"{agent_name} requires interface='flat': it reads flat observation vectors, while the entity "
+            "interface returns entity tables. Use interface='flat', or a controller from "
+            "citylearn.agents.baseline, which works with both interfaces."
+        )
+
+
 class Agent(Environment):
     r"""Base agent class.
+
+    Under the entity interface, the environment's ``action_space`` and
+    ``observation_space`` are ``spaces.Dict`` objects keyed by entity table. The
+    agent then keeps the flat spaces (``flat_action_space`` and
+    ``flat_observation_space``) in :attr:`action_space` and
+    :attr:`observation_space` and returns flat-like action vectors in
+    ``env.action_names`` order, which the entity interface also accepts. Agents
+    that read flat observation vectors, such as the reinforcement learning
+    controllers, require the flat interface.
 
     Parameters
     ----------
@@ -31,13 +58,19 @@ class Agent(Environment):
     **kwargs : dict
         Other keyword arguments used to initialize super class.
     """
-    
+
     def __init__(self, env: CityLearnEnv, **kwargs: Any):
         self.env = env
         self.observation_names = get_env_attr(self.env, 'observation_names')
         self.action_names = self.env.unwrapped.action_names
-        self.observation_space = self.env.observation_space
-        self.action_space = self.env.action_space
+
+        if is_entity_interface(self.env):
+            self.observation_space = self.env.unwrapped.flat_observation_space
+            self.action_space = self.env.unwrapped.flat_action_space
+        else:
+            self.observation_space = self.env.observation_space
+            self.action_space = self.env.action_space
+
         self.episode_time_steps = self.env.unwrapped.time_steps
         self.building_metadata = self.env.unwrapped.get_metadata()['buildings']
         super().__init__(
@@ -46,6 +79,9 @@ class Agent(Environment):
             episode_tracker=self.env.unwrapped.episode_tracker,
             time_step_ratio=self.env.unwrapped.time_step_ratio
         )
+        # Random actions follow `random_seed`; a space the caller has already seeded keeps its stream. The layout
+        # generation is stored only once a dynamic topology changes it, so agents load as saved by older releases.
+        self._seed_action_spaces()
         self.reset()
 
     @property
@@ -187,8 +223,7 @@ class Agent(Environment):
                 deterministic = deterministic or (deterministic_finish and episode >= episodes - 1)
                 observations, _ = self.env.reset()
                 self.episode_time_steps = self.episode_tracker.episode_time_steps
-                terminated = env.terminated
-                truncated = env.truncated
+                terminated, truncated = env._episode_end_flags()
                 time_step = 0
                 rewards_list = []
                 rewards_by_member = {}
@@ -215,7 +250,7 @@ class Agent(Environment):
 
                     observations = next_observations
 
-                    logging.debug(
+                    LOGGER.debug(
                         f'Time step: {time_step + 1}/{self.episode_time_steps},'\
                             f' Episode: {episode + 1}/{episodes},'\
                                 f' Actions: {actions},'\
@@ -246,7 +281,7 @@ class Agent(Environment):
                         'sum': empty,
                         'mean': empty,
                     }
-                logging.info(f'Completed episode: {episode + 1}/{episodes}, Reward: {rewards_summary}')
+                LOGGER.info(f'Completed episode: {episode + 1}/{episodes}, Reward: {rewards_summary}')
         finally:
             if hasattr(env, 'plan_final_episode_exports'):
                 env._final_export_episode_index = previous_final_export_episode_index
@@ -269,17 +304,33 @@ class Agent(Environment):
             Action values
         """
         
+        self._follow_entity_topology()
         actions = [list(s.sample()) for s in self.action_space]
         self.actions = actions
         self.next_time_step()
         return actions
     
+    def _follow_entity_topology(self):
+        """Refresh the flat action layout after dynamic topology changes under the entity interface."""
+
+        env = self.env.unwrapped
+        if is_entity_interface(env) and getattr(env, 'topology_mode', 'static') == 'dynamic':
+            action_space = env.flat_action_space
+            if any(new is not old for new, old in zip(action_space, self.action_space)) or len(action_space) != len(self.action_space):
+                # A new layout gets new spaces, seeded from a stream of their own so they do not repeat earlier draws.
+                self._action_space_generation = getattr(self, '_action_space_generation', 0) + 1
+            self.action_space = action_space
+            self.action_names = env.action_names
+            self._seed_action_spaces()
+
     def __set_logger(self, logging_level: int = None):
         """Set logging level."""
 
-        logging_level = 30 if logging_level is None else logging_level
+        if logging_level is None:
+            return
         assert logging_level >= 0, 'logging_level must be >= 0'
-        LOGGER.setLevel(logging_level)
+        # Level of the package logger only; configure handlers (e.g. logging.basicConfig) to see the messages.
+        logging.getLogger('citylearn').setLevel(logging_level)
 
     def update(self, *args, **kwargs):
         """Update replay buffer and networks.
@@ -290,6 +341,48 @@ class Agent(Environment):
         """
 
         pass
+
+    def _get_seed(self, *key: int) -> int:
+        """Seed of one of the agent's random streams, derived from :attr:`random_seed` and `key`.
+
+        Keys in use: ``(0, i)`` for action space ``i`` (``(0, i, g)`` after the ``g``-th dynamic-topology layout
+        change, see :meth:`_seed_action_spaces`), ``(1, i)`` for the SAC
+        replay buffer of action space ``i``, ``(2,)`` for the SAC policy noise and ``(3, i)`` for the MARLISA PCA of
+        action space ``i``.
+        """
+
+        return int(np.random.SeedSequence(int(self.random_seed), spawn_key=key).generate_state(1)[0])
+
+    def _seed_action_spaces(self):
+        """Seed the action spaces that exploration samples from, unless they are already seeded.
+
+        An unseeded gymnasium space seeds itself from OS entropy on first use, so its samples would differ between
+        runs with the same :attr:`random_seed`. Space ``i`` is seeded with :meth:`_get_seed` ``(0, i)``. Spaces the
+        caller has seeded keep their stream.
+        """
+
+        generation = int(getattr(self, '_action_space_generation', 0) or 0)
+
+        for i, space in enumerate(self.action_space):
+            if getattr(space, '_np_random', None) is None:
+                key = (0, i) if generation == 0 else (0, i, generation)
+                space.seed(self._get_seed(*key))
+
+    def episode_random_generator(self, purpose: str) -> np.random.Generator:
+        """Generator of `purpose` for the current episode.
+
+        The generator is derived from :py:attr:`random_seed`, `purpose` and the episode key of the shared
+        episode tracker, and persists for the rest of the episode, so draws within an episode come from one
+        stream and every episode starts a new, independent stream. Generators of earlier episodes are dropped.
+        """
+
+        episode = self.episode_tracker.random_stream_episode
+        generators = getattr(self, '_random_generators', None) or {}
+
+        for key in [k for k in generators if k[0] == purpose and k[1:] != (episode,)]:
+            del generators[key]
+
+        return self.random_generator(purpose, episode)
 
     def next_time_step(self):
         super().next_time_step()
@@ -306,8 +399,12 @@ class Agent(Environment):
         count = len(self.__action_history_ids) if getattr(env, 'topology_mode', 'static') == 'dynamic' else len(self.action_space)
         self.__actions = [[[]] for _ in range(count)]
 
-class BaselineAgent(Agent):
-    r"""Passive no-control baseline where active control actions are disabled.
+class NoControlAgent(Agent):
+    r"""Passive no-control agent: every active control action is disabled.
+
+    Up to CityLearn 3.6.0 this class was called ``BaselineAgent``; that alias was removed in CityLearn 3.8.1. In
+    CityLearn, "baseline" names the KPI counterfactual (the same buildings without storage, with PV), while this
+    agent controls nothing.
 
     This agent will provide results for when there is no storage for load shifting and no heat pump partial load. 
     The storage actions prescribed will be 0.0 and the heat pump will have no action, i.e. `None`, causing it to 
@@ -339,16 +436,38 @@ class BaselineAgent(Agent):
         Agent.env.fset(self, self.__deactivate_actions(env))
 
     def __deactivate_actions(self, env: CityLearnEnv) -> CityLearnEnv:
-        for b in env.unwrapped.buildings:
+        unwrapped = env.unwrapped
+        buildings = {id(b): b for b in list(getattr(unwrapped, '_all_buildings', None) or []) + list(unwrapped.buildings)}
+        changed = False
+
+        for b in buildings.values():
+            if not b.active_actions:
+                continue
+
+            # The native BAU reference is rebuilt with the loaded actions; its configuration check compares them.
+            if getattr(b, '_no_control_loaded_active_actions', None) is None:
+                b._no_control_loaded_active_actions = sorted(b.active_actions)
+
             for a in b.action_metadata:
                 b.action_metadata[a] = False
 
             b.action_space = b.estimate_action_space()
             b.observation_space = b.estimate_observation_space()
+            changed = True
+
+        if changed and hasattr(unwrapped, '_refresh_action_cache'):
+            unwrapped._refresh_action_cache()
+
+            if getattr(unwrapped, '_entity_service', None) is not None:
+                unwrapped._entity_service.invalidate()
 
         return env
 
     def predict(self, observations: List[List[float]], deterministic: bool = None) -> List[List[float]]:
+        # A dynamic topology restores the schema's actions at reset and enables those of members and assets that
+        # join; disable them again before acting (CityLearn #309).
+        self.__deactivate_actions(self.env)
+        self._follow_entity_topology()
         actions = [[] for _ in self.action_names]
         self.actions = actions
         self.next_time_step()

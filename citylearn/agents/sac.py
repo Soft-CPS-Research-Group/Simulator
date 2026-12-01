@@ -1,5 +1,6 @@
+import inspect
 import random
-from typing import Any, List, Mapping, Union
+from typing import Any, Callable, Dict, List, Mapping, Set, Union
 import numpy as np
 import numpy.typing as npt
 
@@ -7,9 +8,11 @@ try:
     import torch
     import torch.nn as nn
     import torch.optim as optim
-except (ModuleNotFoundError, ImportError) as e:
-    raise Exception("This functionality requires you to install torch. You can install torch by : pip install torch torchvision, or for more detailed instructions please visit https://pytorch.org.")
+except ImportError as error:
+    from citylearn.internal.optional_dependencies import missing_dependency
+    raise missing_dependency('SAC', 'PyTorch', 'rl') from error
 
+from citylearn.agents.base import Agent
 from citylearn.agents.rbc import RBC
 from citylearn.agents.rlc import RLC
 from citylearn.citylearn import CityLearnEnv
@@ -262,22 +265,6 @@ class SAC(RLC):
         std = np.asarray(std, dtype=float)
         return np.where(std > 1e-5, std + 1e-5, 1.0)[()]
 
-    def _get_seed(self, *key: int) -> int:
-        """Seed of one of the agent's random streams, derived from :attr:`random_seed` and `key`."""
-
-        return int(np.random.SeedSequence(int(self.random_seed), spawn_key=key).generate_state(1)[0])
-
-    def _seed_action_spaces(self):
-        """Seed the action spaces that exploration samples from, unless they are already seeded.
-
-        An unseeded gymnasium space seeds itself from OS entropy on first use. Spaces the caller has seeded keep
-        their stream.
-        """
-
-        for i, space in enumerate(self.action_space):
-            if getattr(space, '_np_random', None) is None:
-                space.seed(self._get_seed(0, i))
-
     def __setstate__(self, state: Mapping[str, Any]):
         self.__dict__.update(state)
 
@@ -381,11 +368,14 @@ class SAC(RLC):
     def get_encoded_observations(self, index: int, observations: List[float]) -> npt.NDArray[np.float64]:
         return np.array([j for j in np.hstack(self.encoders[index]*np.array(observations, dtype=float)) if j != None], dtype = float)
 
-    def set_networks(self, internal_observation_count: int = None):
+    def set_networks(self, internal_observation_count: int = None, observation_dimensions: List[int] = None):
         internal_observation_count = 0 if internal_observation_count is None else internal_observation_count
 
         for i in range(len(self.action_dimension)):
-            observation_dimension = self.observation_dimension[i] + internal_observation_count
+            observation_dimension = (
+                self.observation_dimension[i] + internal_observation_count
+                if observation_dimensions is None else observation_dimensions[i]
+            )
             # init networks
             self.soft_q_net1[i] = SoftQNetwork(observation_dimension, self.action_dimension[i], self.hidden_dimension).to(self.device)
             self.soft_q_net2[i] = SoftQNetwork(observation_dimension, self.action_dimension[i], self.hidden_dimension).to(self.device)
@@ -419,48 +409,87 @@ class SAC(RLC):
         return encoders
 
 class SACRBC(SAC):
-    r"""Uses :py:class:`citylearn.agents.rbc.RBC` to select actions during exploration before using :py:class:`citylearn.agents.sac.SAC`.
+    r"""Uses a rule-based controller to select actions during exploration before using :py:class:`citylearn.agents.sac.SAC`.
 
     Parameters
     ----------
     env: CityLearnEnv
         CityLearn environment.
-    rbc: RBC
-        :py:class:`citylearn.agents.rbc.RBC` or child class, used to select actions during exploration.
-    
+    rbc: Union[Agent, type, str], optional
+        Controller used to select actions during exploration: an :py:class:`citylearn.agents.base.Agent` instance
+        built on the same `env`, an agent class, or the import path of an agent class, e.g.
+        `'citylearn.agents.baseline.RBCBasicPolicy'`. Any agent qualifies, including
+        :py:class:`citylearn.agents.rbc.RBC` and its subclasses and the rule baselines of
+        :py:mod:`citylearn.agents.baseline`. Defaults to :py:class:`citylearn.agents.rbc.RBC`.
+
     Other Parameters
     ----------------
     **kwargs : Any
-        Other keyword arguments used to initialize super class.
+        Other keyword arguments used to initialize super class. When `rbc` is a class or an import path, the
+        keyword arguments that the learner's own constructors do not declare, such as `action_map` for
+        :py:class:`citylearn.agents.rbc.HourRBC` or the hyperparameters of a rule baseline, are also passed to
+        the `rbc` constructor. The learner's hyperparameters (e.g. `lr`, `batch_size`, `hidden_dimension`) are not.
     """
     
-    def __init__(self, env: CityLearnEnv, rbc: Union[RBC, str] = None, **kwargs: Any):
+    def __init__(self, env: CityLearnEnv, rbc: Union[Agent, type, str] = None, **kwargs: Any):
         super().__init__(env, **kwargs)
         self.__set_rbc(rbc, **kwargs)
 
     @property
-    def rbc(self) -> RBC:
-        """:py:class:`citylearn.agents.rbc.RBC` class child class or string path to an RBC 
-        class e.g. 'citylearn.agents.rbc.RBC', used to select actions during exploration."""
+    def rbc(self) -> Agent:
+        """Controller used to select actions during exploration."""
 
         return self.__rbc
-    
-    def __set_rbc(self, rbc: RBC, **kwargs):
+
+    @classmethod
+    def _learner_parameter_names(cls) -> Set[str]:
+        """Keyword arguments declared by the learner's constructors, which are not forwarded to the RBC."""
+
+        names = set()
+
+        for klass in cls.__mro__:
+            if not (isinstance(klass, type) and issubclass(klass, Agent)) or '__init__' not in vars(klass):
+                continue
+
+            for name, parameter in inspect.signature(vars(klass)['__init__']).parameters.items():
+                if parameter.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY):
+                    names.add(name)
+
+        return names - {'self', 'env', 'rbc'}
+
+    def __set_rbc(self, rbc: Union[Agent, type, str, Callable[..., Agent]], **kwargs):
+        learner_parameters = self._learner_parameter_names()
+        rbc_kwargs: Dict[str, Any] = {k: v for k, v in kwargs.items() if k not in learner_parameters}
+
         if rbc is None:
-            rbc = RBC(self.env, **kwargs)
+            rbc = RBC(self.env, **rbc_kwargs)
         
-        elif isinstance(rbc, RBC):
-            pass
+        elif isinstance(rbc, Agent):
+            self.__validate_rbc_instance(rbc)
 
         elif isinstance(rbc, str):
-            rbc = self.env.unwrapped.load_agent(rbc, env=self.env, **kwargs)
+            rbc = self.env.unwrapped.load_agent(rbc, env=self.env, **rbc_kwargs)
+
+        elif callable(rbc):
+            rbc = rbc(self.env, **rbc_kwargs)
 
         else:
-            rbc = rbc(self.env, **kwargs)
+            raise TypeError(
+                'rbc must be an Agent instance, an Agent class or the import path of an Agent class, '
+                f'got {type(rbc).__name__}.'
+            )
         
         self.__rbc = rbc
 
+    def __validate_rbc_instance(self, rbc: Agent):
+        # The rule baselines read the entity observations of their own environment, not the observations passed
+        # to predict(), so one built on another environment would act on that environment's state.
+        from citylearn.agents.baseline import _RuleBaselineAgent
+
+        if isinstance(rbc, _RuleBaselineAgent) and rbc.env.unwrapped is not self.env.unwrapped:
+            raise ValueError(f'{type(rbc).__name__} passed as rbc must be built on the same environment as the agent.')
+
     def get_exploration_prediction(self, observations: List[float]) -> List[float]:
-        """Return actions using :class:`RBC`."""
+        """Return the actions of :attr:`rbc`."""
 
         return self.rbc.predict(observations)

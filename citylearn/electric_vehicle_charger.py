@@ -1,49 +1,89 @@
+import difflib
 import inspect
-from typing import List, Dict, Tuple
+from typing import Any, Iterable, List, Mapping, Optional, Tuple
 import numpy as np
 from citylearn.base import Environment, EpisodeTracker
 from citylearn.electric_vehicle import ElectricVehicle
 from citylearn.data import ChargerSimulation
 from citylearn.data import ZERO_DIVISION_PLACEHOLDER
+from citylearn.energy_model import validate_curve
 from citylearn.internal.units import (
+    energy_kwh_to_power_kw,
     normalized_power_action_to_energy_kwh,
+    power_kw_to_energy_kwh,
     to_dataset_resolution_energy,
 )
-np.seterr(divide='ignore', invalid='ignore')
 
 class Charger(Environment):
+    """Bidirectional or unidirectional electric vehicle charger connected to a building."""
+
+    #: Charging power in kW assumed when neither `max_charging_power` nor `nominal_power` is given.
+    _DEFAULT_MAX_CHARGING_POWER = 50.0
+
     def __init__(
-            self, episode_tracker: EpisodeTracker, charger_simulation: ChargerSimulation ,charger_id: str = None, efficiency: float = None, max_charging_power: float = None,
-            min_charging_power: float = None, max_discharging_power: float = None,  min_discharging_power: float = None, charge_efficiency_curve: Dict[float, float] = None,
-            discharge_efficiency_curve: Dict[float, float] = None, connected_electric_vehicle: ElectricVehicle = None, incoming_electric_vehicle: ElectricVehicle = None,
-            phase_connection: str = None, time_step_ratio: int = None,
+            self, episode_tracker: EpisodeTracker, charger_simulation: ChargerSimulation, charger_id: str = None, efficiency: float = None, max_charging_power: float = None,
+            min_charging_power: float = None, max_discharging_power: float = None, min_discharging_power: float = None, charge_efficiency_curve: Optional[List[List[float]]] = None,
+            discharge_efficiency_curve: Optional[List[List[float]]] = None, connected_electric_vehicle: ElectricVehicle = None, incoming_electric_vehicle: ElectricVehicle = None,
+            phase_connection: str = None, time_step_ratio: float = None, nominal_power: float = None, charger_type: Any = None,
             **kwargs
     ):
-        r"""Initializes the `Electric Vehicle Charger` class with the given attributes.
+        r"""Initializes the `Charger` class with the given attributes.
 
         Parameters
         ----------
-        charger_id: str
-            Id through which the charger is uniquely identified in the system
-        max_charging_power : float, default 50
-            Maximum charging power in kW.
+        episode_tracker : EpisodeTracker
+            Simulation time step and episode tracker shared with the environment.
+        charger_simulation : ChargerSimulation
+            Time-series schedule of EV arrivals, departures, states and requested departure SOC.
+        charger_id: str, optional
+            Id through which the charger is uniquely identified in the system.
+        efficiency : float, default 1.0
+            Charger efficiency, in (0, 1].
+        max_charging_power : float, optional
+            Maximum charging power in kW. Defaults to `nominal_power`, or to 50 kW when that is not
+            given either.
         min_charging_power : float, default 0
             Minimum charging power in kW.
-        max_discharging_power : float, default 50
-            Maximum discharging power in kW.
+        max_discharging_power : float, default 0
+            Maximum discharging (V2G) power in kW. The default 0 means the charger cannot
+            discharge; set it to allow V2G.
         min_discharging_power : float, default 0
             Minimum discharging power in kW.
-        charge_efficiency_curve : List, none [[0, 0.83],[0.3, 0.83],[0.7, 0.9],[0.8, 0.9],[1, 0.85]]
-            Efficiency curve for charging containing power levels and corresponding efficiency values.
-        discharge_efficiency_curve : List, none [[0, 0.83],[0.3, 0.83],[0.7, 0.9],[0.8, 0.9],[1, 0.85]]
-            Efficiency curve for discharging containing power levels and corresponding efficiency values.
+        charge_efficiency_curve : list of [power_fraction, efficiency] pairs, optional
+            Efficiency curve for charging as power-level and efficiency pairs. Defaults to ``None``
+            (uses scalar `efficiency`).
+        discharge_efficiency_curve : list of [power_fraction, efficiency] pairs, optional
+            Efficiency curve for discharging as power-level and efficiency pairs. Defaults to ``None``
+            (uses scalar `efficiency`).
+        connected_electric_vehicle : ElectricVehicle, optional
+            Electric vehicle initially connected to the charger.
+        incoming_electric_vehicle : ElectricVehicle, optional
+            Electric vehicle scheduled to arrive at the charger.
+        phase_connection : str, optional
+            Phase assignment (for example ``'L1'``, ``'L2'``, ``'L3'`` or ``'all_phases'``).
+        time_step_ratio : float, optional
+            Sub-step resolution multiplier relative to dataset steps.
+        nominal_power : float, optional
+            Rated power of the charger in kW. It is the default of `max_charging_power`.
+        charger_type : optional
+            Descriptive label kept on the charger (for example 0 for AC, 1 for DC). It has no
+            effect on the simulation.
 
         Other Parameters
         ----------------
         **kwargs : dict
-            Other keyword arguments used to initialize super classes.
+            Other keyword arguments used to initialize super classes. Any other name raises
+            `TypeError`, so that a misspelt attribute such as `max_discharge_power` does not fall
+            back to a default without notice.
         """
 
+        unknown = [key for key in kwargs if key not in self._environment_arguments()]
+
+        if unknown:
+            raise TypeError(self._unknown_attributes_message(unknown, f'Charger {charger_id!r}'))
+
+        self.nominal_power = nominal_power
+        self.charger_type = charger_type
         self.efficiency = efficiency
         self.charger_id = charger_id
         self.max_charging_power = max_charging_power
@@ -57,16 +97,75 @@ class Charger(Environment):
         self.phase_connection = phase_connection
         self.charger_simulation = charger_simulation
 
-        arg_spec = inspect.getfullargspec(super().__init__)
-        kwargs = {
-            key: value for (key, value) in kwargs.items()
-            if (key in arg_spec.args or (arg_spec.varkw is not None))
-        }
         self.time_step_ratio = time_step_ratio
         seconds_per_time_step = kwargs.get('seconds_per_time_step', 3600)
         self.algorithm_action_based_time_step_hours_ratio = seconds_per_time_step / 3600
         super().__init__(episode_tracker=episode_tracker,time_step_ratio=time_step_ratio
                         ,**kwargs)
+
+    @staticmethod
+    def _environment_arguments() -> List[str]:
+        spec = inspect.getfullargspec(Environment.__init__)
+        return [a for a in spec.args + spec.kwonlyargs if a != 'self']
+
+    @classmethod
+    def _attribute_names(cls) -> List[str]:
+        """Names a charger schema's `attributes` may use: the constructor arguments of `cls` and its
+        parent charger classes, and the :py:class:`citylearn.base.Environment` arguments."""
+
+        names = []
+
+        for klass in cls.__mro__:
+            if not (isinstance(klass, type) and issubclass(klass, Charger)) or '__init__' not in vars(klass):
+                continue
+
+            spec = inspect.getfullargspec(klass.__init__)
+            names += [a for a in spec.args + spec.kwonlyargs if a != 'self']
+
+        names += cls._environment_arguments()
+        excluded = {'charger_simulation', 'charger_id', 'connected_electric_vehicle', 'incoming_electric_vehicle'}
+        return list(dict.fromkeys(n for n in names if n not in excluded))
+
+    @staticmethod
+    def _unknown_attributes_message(unknown: Iterable[str], owner: str, known: Iterable[str] = None) -> str:
+        known = list(Charger._attribute_names() if known is None else known)
+        details = []
+
+        for name in sorted(unknown):
+            match = difflib.get_close_matches(name, known, n=1)
+            details.append(f"'{name}'" + (f" (did you mean '{match[0]}'?)" if match else ''))
+
+        return f"{owner} has unknown attributes: {', '.join(details)}."
+
+    @classmethod
+    def _validate_attributes(cls, attributes: Mapping[str, Any], path: str = 'attributes'):
+        """Raise `ValueError` if `attributes` holds a name the charger does not accept."""
+
+        known = cls._attribute_names()
+        unknown = [key for key in (attributes or {}) if key not in known]
+
+        if unknown:
+            raise ValueError(cls._unknown_attributes_message(unknown, path, known=known))
+
+    @property
+    def nominal_power(self) -> float:
+        """Rated power of the charger in kW, the default of `max_charging_power`."""
+
+        return self.__nominal_power
+
+    @nominal_power.setter
+    def nominal_power(self, nominal_power: float):
+        self.__nominal_power = None if nominal_power is None else float(nominal_power)
+
+    @property
+    def charger_type(self) -> Any:
+        """Descriptive charger label from the schema; it has no effect on the simulation."""
+
+        return self.__charger_type
+
+    @charger_type.setter
+    def charger_type(self, charger_type: Any):
+        self.__charger_type = charger_type
 
     @property
     def charger_simulation(self) -> ChargerSimulation:
@@ -104,13 +203,13 @@ class Charger(Environment):
         return self.__min_discharging_power
 
     @property
-    def charge_efficiency_curve(self) -> dict:
+    def charge_efficiency_curve(self) -> Optional[np.ndarray]:
         """Efficiency curve for charging containing power levels and corresponding efficiency values."""
 
         return self.__charge_efficiency_curve
 
     @property
-    def discharge_efficiency_curve(self) -> dict:
+    def discharge_efficiency_curve(self) -> Optional[np.ndarray]:
         """Efficiency curve for discharging containing power levels and corresponding efficiency values."""
 
         return self.__discharge_efficiency_curve
@@ -169,7 +268,7 @@ class Charger(Environment):
     
     @property
     def time_step_ratio(self) -> float:
-        r"""Electricity consumption time series."""
+        r"""Ratio of the control step to the dataset step."""
 
         return self.__time_step_ratio
 
@@ -184,7 +283,9 @@ class Charger(Environment):
     @max_charging_power.setter
     def max_charging_power(self, max_charging_power: float):
             if max_charging_power is None:
-                self.__max_charging_power = 50.0
+                self.__max_charging_power = (
+                    self._DEFAULT_MAX_CHARGING_POWER if self.nominal_power is None else self.nominal_power
+                )
             else:
                 self.__max_charging_power = max_charging_power
 
@@ -198,7 +299,8 @@ class Charger(Environment):
     @max_discharging_power.setter
     def max_discharging_power(self, max_discharging_power: float):
             if max_discharging_power is None:
-                self.__max_discharging_power = 50.0
+                # V2G is off unless configured (#369).
+                self.__max_discharging_power = 0.0
             else:
                 self.__max_discharging_power = max_discharging_power
 
@@ -212,14 +314,16 @@ class Charger(Environment):
     @charge_efficiency_curve.setter
     def charge_efficiency_curve(self, charge_efficiency_curve: List[List[float]]):
         if charge_efficiency_curve is not None:
-            self.__charge_efficiency_curve = np.array(charge_efficiency_curve).T
+            self.__charge_efficiency_curve = validate_curve(charge_efficiency_curve, 'charge_efficiency_curve', efficiency=True)
         else:
             self.__charge_efficiency_curve = None
 
     @discharge_efficiency_curve.setter
     def discharge_efficiency_curve(self, discharge_efficiency_curve: List[List[float]]):
         if discharge_efficiency_curve is not None:
-            self.__discharge_efficiency_curve = np.array(discharge_efficiency_curve).T
+            self.__discharge_efficiency_curve = validate_curve(
+                discharge_efficiency_curve, 'discharge_efficiency_curve', efficiency=True
+            )
         else:
             self.__discharge_efficiency_curve = None
 
@@ -350,6 +454,127 @@ class Charger(Environment):
 
         return 0.0, True
 
+    def _battery_command(self, signed_power_kw: float, charging: bool) -> Tuple[float, float, float]:
+        """Charger efficiency, commanded AC energy and battery-side energy, in control-step kWh, for a power request."""
+
+        if charging:
+            applied_power_kw = abs(signed_power_kw)
+            normalized_power = applied_power_kw / max(self.max_charging_power, ZERO_DIVISION_PLACEHOLDER)
+            efficiency = self.get_efficiency(normalized_power, charging)
+            commanded_energy_kwh = normalized_power_action_to_energy_kwh(
+                normalized_power,
+                self.max_charging_power,
+                self.seconds_per_time_step,
+            )
+            battery_energy_kwh = commanded_energy_kwh * efficiency
+        else:
+            applied_power_kw = abs(signed_power_kw)
+            normalized_power = applied_power_kw / max(self.max_discharging_power, ZERO_DIVISION_PLACEHOLDER)
+            efficiency = self.get_efficiency(normalized_power, charging)
+            commanded_energy_kwh = -normalized_power_action_to_energy_kwh(
+                normalized_power,
+                self.max_discharging_power,
+                self.seconds_per_time_step,
+            )
+            battery_energy_kwh = commanded_energy_kwh / max(efficiency, ZERO_DIVISION_PLACEHOLDER)
+
+        return efficiency, commanded_energy_kwh, battery_energy_kwh
+
+    def _applied_ac_energy(self, battery_energy_kwh: float, commanded_battery_energy_kwh: float, charging: bool,
+                           efficiency: float) -> Tuple[float, float]:
+        """Charger efficiency and AC energy, in control-step kWh, for the energy the EV battery accepted.
+
+        When the battery limits the transfer, the efficiency curve is evaluated at the applied AC power instead
+        of at the commanded power, by bracketed root-finding clamped to the charger's rated power until the AC
+        energy and efficiency at its power match the accepted battery energy (#424, #511). A constant efficiency,
+        or a transfer the battery does not limit, is unchanged.
+        """
+
+        def to_ac(eff: float) -> float:
+            return (
+                battery_energy_kwh / max(eff, ZERO_DIVISION_PLACEHOLDER)
+                if battery_energy_kwh >= 0 else battery_energy_kwh * eff
+            )
+
+        ac_energy = to_ac(efficiency)
+        curve = self.__charge_efficiency_curve if charging else self.__discharge_efficiency_curve
+        limited = abs(battery_energy_kwh - commanded_battery_energy_kwh) > 1.0e-9*max(1.0, abs(commanded_battery_energy_kwh))
+        if curve is None or not limited:
+            return efficiency, ac_energy
+
+        if battery_energy_kwh == 0.0:
+            return float(self.get_efficiency(0.0, charging)), 0.0
+
+        max_power_kw = float(self.max_charging_power if charging else self.max_discharging_power)
+        max_ac_energy = power_kw_to_energy_kwh(max(max_power_kw, 0.0), self.seconds_per_time_step)
+        if max_ac_energy <= 0.0:
+            return float(self.get_efficiency(0.0, charging)), 0.0
+
+        sign = 1.0 if battery_energy_kwh >= 0.0 else -1.0
+        target_dc = abs(float(battery_energy_kwh))
+        power_denom = max(max_power_kw, ZERO_DIVISION_PLACEHOLDER)
+
+        def eff_at(ac_mag: float) -> float:
+            normalized_power = abs(energy_kwh_to_power_kw(ac_mag, self.seconds_per_time_step)) / power_denom
+            return float(self.get_efficiency(normalized_power, charging))
+
+        def residual(ac_mag: float) -> Tuple[float, float]:
+            eff_val = eff_at(ac_mag)
+            if charging:
+                return ac_mag * eff_val - target_dc, eff_val
+            return ac_mag - target_dc * eff_val, eff_val
+
+        # Bracket within [0, commanded_ac_mag] <= [0, max_ac_energy]: residual(0) <= 0 and
+        # residual(upper) >= 0 whenever target_dc is within the charger's rated transfer.
+        commanded_ac_mag = (
+            abs(commanded_battery_energy_kwh) / max(efficiency, ZERO_DIVISION_PLACEHOLDER)
+            if charging else abs(commanded_battery_energy_kwh) * efficiency
+        )
+        hi = min(max(commanded_ac_mag, 0.0), max_ac_energy)
+        res_hi, eff_hi = residual(hi)
+        if res_hi < 0.0:
+            hi = max_ac_energy
+            res_hi, eff_hi = residual(hi)
+            if res_hi < 0.0:
+                return eff_hi, sign * hi
+
+        lo = 0.0
+        mid = hi
+        eff_mid = eff_hi
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            res_mid, eff_mid = residual(mid)
+            if abs(res_mid) <= 1.0e-12 * max(1.0, target_dc) or (hi - lo) <= 1.0e-12 * max(1.0, hi):
+                break
+            if res_mid < 0.0:
+                lo = mid
+            else:
+                hi = mid
+
+        return eff_mid, sign * mid
+
+    def preview_power_kw(self, action_value: float) -> float:
+        """Signed AC power in [kW] that :py:meth:`update_connected_electric_vehicle_soc` would draw, without applying it.
+
+        It is the requested power limited by what the connected EV battery can take or give at this step: zero
+        without a connected EV, and the energy to full or the energy available otherwise.
+        """
+
+        signed_power_kw, charging = self._signed_power_from_action(action_value)
+        electric_vehicle = self.connected_electric_vehicle
+        if signed_power_kw == 0.0 or electric_vehicle is None:
+            return 0.0
+
+        efficiency, _, battery_energy_kwh = self._battery_command(signed_power_kw, charging)
+        battery = electric_vehicle.battery
+        ratio = getattr(battery, 'time_step_ratio', None)
+        battery_command = to_dataset_resolution_energy(battery_energy_kwh, ratio)
+        battery_energy = battery.preview_charge(battery_command)
+        ratio = 1.0 if ratio in (None, 0) else float(ratio)
+        battery_energy *= ratio
+        _, ac_energy = self._applied_ac_energy(battery_energy, battery_energy_kwh, charging, efficiency)
+        return energy_kwh_to_power_kw(ac_energy, self.seconds_per_time_step)
+
     def get_requested_power_kw(self, action_value: float) -> float:
         """Return the signed charger power request in kW after min-power deadband."""
 
@@ -375,27 +600,7 @@ class Charger(Environment):
             self.__past_charging_action_values_kwh[self.time_step] = 0
             return
 
-        if charging:
-            applied_power_kw = abs(signed_power_kw)
-            normalized_power = applied_power_kw / max(self.max_charging_power, ZERO_DIVISION_PLACEHOLDER)
-            efficiency = self.get_efficiency(normalized_power, charging)
-            commanded_energy_kwh = normalized_power_action_to_energy_kwh(
-                normalized_power,
-                self.max_charging_power,
-                self.seconds_per_time_step,
-            )
-            battery_energy_kwh = commanded_energy_kwh * efficiency
-        else:
-            applied_power_kw = abs(signed_power_kw)
-            normalized_power = applied_power_kw / max(self.max_discharging_power, ZERO_DIVISION_PLACEHOLDER)
-            efficiency = self.get_efficiency(normalized_power, charging)
-            commanded_energy_kwh = -normalized_power_action_to_energy_kwh(
-                normalized_power,
-                self.max_discharging_power,
-                self.seconds_per_time_step,
-            )
-            battery_energy_kwh = commanded_energy_kwh / max(efficiency, ZERO_DIVISION_PLACEHOLDER)
-
+        efficiency, commanded_energy_kwh, battery_energy_kwh = self._battery_command(signed_power_kw, charging)
         self.__past_charging_action_values_kwh[self.time_step] = commanded_energy_kwh
 
         if self.connected_electric_vehicle:
@@ -406,11 +611,11 @@ class Charger(Environment):
             battery_command = to_dataset_resolution_energy(battery_energy_kwh, ratio)
             electric_vehicle.battery.charge(battery_command)
 
-            battery_energy_balance = float(electric_vehicle.battery.energy_balance[self.time_step])
-            ac_energy = (
-                battery_energy_balance / max(efficiency, ZERO_DIVISION_PLACEHOLDER)
-                if battery_energy_balance >= 0 else battery_energy_balance * efficiency
-            )
+            if getattr(electric_vehicle.battery, '_balance_time_step', -1) == self.time_step:
+                battery_energy_balance = float(electric_vehicle.battery._last_transfer_energy)
+            else:
+                battery_energy_balance = float(electric_vehicle.battery.energy_balance[self.time_step])
+            _, ac_energy = self._applied_ac_energy(battery_energy_balance, battery_energy_kwh, charging, efficiency)
             # Add in float64 before storing, as NumPy 1 did; NEP 50 would add a Python float in float32.
             self.__electricity_consumption[self.time_step] = float(self.__electricity_consumption[self.time_step]) + ac_energy
             self.__gross_energy_charge[self.time_step] = float(self.__gross_energy_charge[self.time_step]) + max(float(ac_energy), 0.0)
@@ -469,14 +674,17 @@ class Charger(Environment):
         """
         Return a dictionary representation of the charger and connected EV data.
         """
-        net_consumption = self.electricity_consumption[self.time_step]  # dá sempre 0
+        net_consumption = self.electricity_consumption[self.time_step]
 
         if net_consumption > 0:
             consumption = f"{net_consumption}"
-            production = "-1.00"
-        else:
-            consumption = "-1.00"
+            production = "0.0"
+        elif net_consumption < 0:
+            consumption = "0.0"
             production = f"{abs(net_consumption)}"
+        else:
+            consumption = "0.0"
+            production = "0.0"
 
         charger_data = {
             "Charger Consumption-kWh": consumption,
@@ -512,7 +720,7 @@ class Charger(Environment):
             }
         else:
             ev_data = {
-                "EV SOC": "-1.00",
+                "EV SOC-%": "-1.00",
                 "EV Charger State": "-1.00",
                 "EV Required SOC Departure-%": "-1.00",
                 "EV Estimated SOC Arrival-%": "-1.00",
@@ -557,15 +765,16 @@ class Charger(Environment):
             # Include connected EV data if available
             if self.connected_electric_vehicle:
                 ev = self.connected_electric_vehicle
+                sim = self.charger_simulation if self.charger_simulation is not None else getattr(ev, 'electric_vehicle_simulation', None)
                 time_step_data['connected_ev'] = {
                     'name': ev.name,
                     'soc': ev.battery.soc[t],
                     'capacity': ev.battery.capacity,
-                    'charger_state': ev.electric_vehicle_simulation.electric_vehicle_charger_state[t],
-                    'required_soc_departure': ev.electric_vehicle_simulation.electric_vehicle_required_soc_departure[t],
-                    'estimated_soc_arrival': ev.electric_vehicle_simulation.electric_vehicle_estimated_soc_arrival[t],
-                    'arrival_time': ev.electric_vehicle_simulation.electric_vehicle_estimated_arrival_time[t],
-                    'departure_time': ev.electric_vehicle_simulation.electric_vehicle_departure_time[t]
+                    'charger_state': sim.electric_vehicle_charger_state[t] if sim is not None else None,
+                    'required_soc_departure': sim.electric_vehicle_required_soc_departure[t] if sim is not None else None,
+                    'estimated_soc_arrival': sim.electric_vehicle_estimated_soc_arrival[t] if sim is not None else None,
+                    'arrival_time': sim.electric_vehicle_estimated_arrival_time[t] if sim is not None else None,
+                    'departure_time': sim.electric_vehicle_departure_time[t] if sim is not None else None,
                 }
             
             # Include incoming EV data if available

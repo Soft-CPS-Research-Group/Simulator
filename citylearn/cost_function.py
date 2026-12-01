@@ -249,11 +249,11 @@ class CostFunction:
         discomfort_hot: List[float]
             Rolling proportion of occupied timesteps where the condition indoor_dry_bulb_temperature > (dry_bulb_temperature_cooling_set_point + band) is met.
         discomfort_cold_delta_minimum: List[float]
-            Rolling minimum of indoor_dry_bulb_temperature - dry_bulb_temperature_heating_set_point where the condition indoor_dry_bulb_temperature < (dry_bulb_temperature_heating_set_point - band) is met.
+            Rolling minimum of dry_bulb_temperature_heating_set_point - indoor_dry_bulb_temperature (a positive distance) where the condition indoor_dry_bulb_temperature < (dry_bulb_temperature_heating_set_point - band) is met.
         discomfort_cold_delta_maximum: List[float]
-            Rolling maximum of indoor_dry_bulb_temperature - dry_bulb_temperature_heating_set_point where the condition indoor_dry_bulb_temperature < (dry_bulb_temperature_heating_set_point - band) is met.
+            Rolling maximum of dry_bulb_temperature_heating_set_point - indoor_dry_bulb_temperature (a positive distance) where the condition indoor_dry_bulb_temperature < (dry_bulb_temperature_heating_set_point - band) is met.
         discomfort_cold_delta_average: List[float]
-            Rolling average of indoor_dry_bulb_temperature - dry_bulb_temperature_heating_set_point where the condition indoor_dry_bulb_temperature < (dry_bulb_temperature_heating_set_point - band) is met.
+            Rolling average of dry_bulb_temperature_heating_set_point - indoor_dry_bulb_temperature (a positive distance) where the condition indoor_dry_bulb_temperature < (dry_bulb_temperature_heating_set_point - band) is met.
         discomfort_hot_delta_minimum: List[float]
             Rolling minimum of indoor_dry_bulb_temperature - dry_bulb_temperature_cooling_set_point where the condition indoor_dry_bulb_temperature > (dry_bulb_temperature_cooling_set_point + band) is met.
         discomfort_hot_delta_maximum: List[float]
@@ -345,9 +345,9 @@ class CostFunction:
         })
         data['expected_energy'] = data['expected_energy'].where(np.isfinite(data['expected_energy']), 0.0).clip(lower=0.0)
         data['served_energy'] = data['served_energy'].where(np.isfinite(data['served_energy']), 0.0).clip(lower=0.0)
-        data['power_outage'] = pd.to_numeric(data['power_outage'], errors='coerce').fillna(0.0)
+        outage_num = pd.to_numeric(data['power_outage'], errors='coerce').to_numpy(dtype='float64', na_value=np.nan)
         data['unserved_energy'] = (data['expected_energy'] - data['served_energy']).clip(lower=0.0)
-        data.loc[data['power_outage'] == 0, ['unserved_energy', 'expected_energy']] = 0.0
+        data.loc[~np.isfinite(outage_num) | (outage_num == 0.0), ['unserved_energy', 'expected_energy']] = 0.0
         data['unserved_energy'] = data['unserved_energy'].rolling(window=data.shape[0], min_periods=1).sum()
         expected_energy = data['expected_energy'].sum()
 

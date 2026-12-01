@@ -294,7 +294,7 @@
     }
   },
   "agent": {
-    "type": "citylearn.agents.baseline.NormalNoBatteryPolicy",
+    "type": "citylearn.agents.base.NoControlAgent",
     "attributes": {}
   },
   "reward_function": {

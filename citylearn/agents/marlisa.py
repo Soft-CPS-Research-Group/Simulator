@@ -1,20 +1,24 @@
 from copy import deepcopy
-from typing import Any, List, Mapping, Tuple
+from typing import Any, List, Mapping, Tuple, Union
 import numpy as np
-from citylearn.agents.rbc import RBC
+from citylearn import random_streams
+from citylearn.agents.base import Agent
+from citylearn.agents.rbc import RBC  # noqa: F401  (kept for code importing RBC from this module)
 from citylearn.agents.sac import SACRBC
 from citylearn.citylearn import CityLearnEnv
 
 try:
     from sklearn.decomposition import PCA
     from sklearn.linear_model import LinearRegression
-except (ModuleNotFoundError, ImportError) as e:
-    raise Exception("This functionality requires you to install scikit-learn. You can install scikit-learn by : pip scikit-learn, or for more detailed instructions please visit https://scikit-learn.org/stable/install.html.")
+except ImportError as error:
+    from citylearn.internal.optional_dependencies import missing_dependency
+    raise missing_dependency('MARLISA', 'scikit-learn', 'rl') from error
 
 try:
     import torch
-except (ModuleNotFoundError, ImportError) as e:
-    raise Exception("This functionality requires you to install torch. You can install torch by : pip install torch torchvision, or for more detailed instructions please visit https://pytorch.org.")
+except ImportError as error:
+    from citylearn.internal.optional_dependencies import missing_dependency
+    raise missing_dependency('MARLISA', 'PyTorch', 'rl') from error
 
 from citylearn.agents.sac import SAC
 from citylearn.preprocessing import Encoder, NoNormalization, PeriodicNormalization, RemoveFeature
@@ -31,12 +35,13 @@ class MARLISA(SAC):
         self.__pending_transitions = None
         self.__start_regression_time_step = None
         self.information_sharing = information_sharing
+        # SAC.__init__ builds the networks, whose input size depends on pca_compression.
+        self.pca_compression = pca_compression
 
         super().__init__(*args, **kwargs)
 
         self.regression_buffer_capacity = regression_buffer_capacity
         self.start_regression_time_step = start_regression_time_step
-        self.pca_compression = pca_compression
         self.iterations = iterations
         self.regression_frequency = regression_frequency
 
@@ -174,7 +179,8 @@ class MARLISA(SAC):
 
                     if terminated or truncated:
                         # No action, hence no coordination variables, is computed for the episode's final observation,
-                        # so c stands in for them (as before); they do not enter the TD target when terminated.
+                        # so c stands in for them (as before). They do not enter the TD target when terminated; at a
+                        # truncation, the default end of a CityLearn episode, the target bootstraps with them.
                         self.__push_transition(i, o, a, r, np.hstack(np.concatenate((n, c), dtype=float)), terminated)
 
                     else:
@@ -374,8 +380,7 @@ class MARLISA(SAC):
         if self.time_step > self.start_regression_time_step:
             agent_count = len(self.action_dimension)
             action_order = list(range(agent_count))
-            nprs = np.random.RandomState(int(self.random_seed + self.time_step))
-            nprs.shuffle(action_order)
+            self.shuffle_coordination_order(action_order)
             expected_demand = [self.predict_demand(i, o, a) for i, (o, a) in enumerate(zip(observations, actions))]
             coordination_variables = [[
                 (sum(expected_demand) - expected_demand[i])/self.total_coefficient,
@@ -386,6 +391,14 @@ class MARLISA(SAC):
             pass
         
         return actions, coordination_variables
+
+    def shuffle_coordination_order(self, action_order: List[int]):
+        """Shuffle, in place, the order in which buildings act during exploration with information sharing.
+
+        It is shuffled by one generator per episode, derived from :py:attr:`random_seed` and the episode.
+        """
+
+        self.episode_random_generator(random_streams.AGENT_COORDINATION_ORDER).shuffle(action_order)
 
     def get_exploration_prediction_without_information_sharing(self, observations: List[List[float]]) -> Tuple[List[List[float]], List[List[float]]]:
         actions = super().get_exploration_prediction(observations)
@@ -415,12 +428,16 @@ class MARLISA(SAC):
         
         return e*o
 
-    def set_pca(self):
+    def get_pca_component_count(self, index: int) -> int:
+        """Number of PCA components, i.e. the observation size the networks of building `index` read."""
+
         addition = self.__COORDINATION_VARIABLE_COUNT if self.information_sharing else 0
-        
-        for i, s in enumerate(self.observation_space):
-            n_components = int((self.pca_compression)*(addition + len(self.get_encoded_observations(i, s.low))))
-            self.pca[i] = PCA(n_components=n_components, random_state=self._get_seed(3, i))
+
+        return int((self.pca_compression)*(addition + self.observation_dimension[index]))
+
+    def set_pca(self):
+        for i in range(len(self.observation_space)):
+            self.pca[i] = PCA(n_components=self.get_pca_component_count(i), random_state=self._get_seed(3, i))
 
     def set_energy_coefficients(self):
         self.energy_size_coefficient = []
@@ -448,7 +465,7 @@ class MARLISA(SAC):
         Returns
         -------
         encoders : List[Encoder]
-            Encoder classes for observations ordered with respect to `active_observations`.
+            Encoder classes for observations ordered with respect to `observation_names`.
         """
 
         encoders = []
@@ -481,8 +498,10 @@ class MARLISA(SAC):
         return encoders
 
     def set_networks(self):
-        internal_observation_count = self.__COORDINATION_VARIABLE_COUNT if self.information_sharing else 0
-        return super().set_networks(internal_observation_count=internal_observation_count)
+        # The networks read the PCA-compressed observations and coordination variables.
+        return super().set_networks(
+            observation_dimensions=[self.get_pca_component_count(i) for i in range(len(self.action_dimension))]
+        )
 
     def set_training_schedule(self, *args, **kwargs):
         # SAC.__init__ calls this before start_regression_time_step exists; MARLISA.__init__ calls it again afterwards.
@@ -546,26 +565,24 @@ class MARLISA(SAC):
         self.__pending_transitions = [None for _ in self.action_dimension]
 
 class MARLISARBC(MARLISA, SACRBC):
-    r"""Uses :py:class:`citylearn.agents.rbc.RBC` to select action during exploration before using :py:class:`citylearn.agents.marlisa.MARLISA`.
+    r"""Uses a rule-based controller to select actions during exploration before using :py:class:`citylearn.agents.marlisa.MARLISA`.
 
     Parameters
     ----------
     env: CityLearnEnv
         CityLearn environment.
-    rbc: RBC
-        :py:class:`citylearn.agents.rbc.RBC` or child class, used to select actions during exploration.
+    rbc: Union[Agent, type, str], optional
+        Controller used to select actions during exploration, as for :py:class:`citylearn.agents.sac.SACRBC`:
+        an agent instance built on the same `env`, an agent class or its import path, including the rule
+        baselines of :py:mod:`citylearn.agents.baseline`. Defaults to :py:class:`citylearn.agents.rbc.RBC`.
     
     Other Parameters
     ----------------
     **kwargs : Any
-        Other keyword arguments used to initialize super class.
+        Other keyword arguments used to initialize super class. Those the learner does not declare are also
+        passed to the `rbc` constructor, as for :py:class:`citylearn.agents.sac.SACRBC`.
     """
     
-    def __init__(self, env: CityLearnEnv, rbc: RBC = None, **kwargs: Any):
+    def __init__(self, env: CityLearnEnv, rbc: Union[Agent, type, str] = None, **kwargs: Any):
+        # MARLISA's exploration calls get_exploration_prediction, which resolves to SACRBC's in this MRO.
         super().__init__(env=env, rbc=rbc, **kwargs)
-
-    def get_exploration_prediction_without_information_sharing(self, observations: List[List[float]]) -> Tuple[List[List[float]], List[List[float]]]:
-        _, coordination_variables = super().get_exploration_prediction_without_information_sharing(observations)
-        actions = super(SACRBC, self).get_exploration_prediction(observations)
-
-        return actions, coordination_variables

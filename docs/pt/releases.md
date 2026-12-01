@@ -9,6 +9,37 @@ compatibilidade, alterações de contratos e âmbito da validação.
 
 Responsavel default por releases deste fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.0.0 — Por publicar
+
+O SoftCPS REC Simulator está alinhado com o
+[CityLearn 3.9.2](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.2).
+A distribuição mantém o nome `softcpsrecsimulator`, o import e a CLI continuam a
+chamar-se `citylearn` e o repositório inclui os 19 datasets `ALADI *` e o
+`EC_Ermesinde`. Os schemas ALADI e Ermesinde usam o agente passivo atual
+quando o predefinido foi retirado. As exportações de Ermesinde partem de
+1 de janeiro de 2025.
+
+- Inclui as alterações às observações, ao feedback das ações, ao tratamento de
+  falhas, à física do armazenamento e dos VE, às cargas diferíveis, aos limites
+  elétricos, às referências BAU e aos KPIs. As
+  [notas do CityLearn da 3.6.0 à 3.9.2](https://github.com/citylearn-project/CityLearn/blob/v3.9.2/docs/pt/releases.md)
+  descrevem as alterações por versão.
+- Requer Python 3.10 ou superior. Instale os extras `parquet`, `dynamics` ou
+  `rl` para dados Parquet, dinâmica térmica LSTM ou os controladores RL incluídos.
+- Os contratos de observação `flat` e `entity` e as definições dos KPIs mudaram.
+  Consulte a [migração da 2.2.0](migration.md#atualizar-da-220-para-a-300-do-softcps).
+
+### Validação
+
+Em Linux com Python 3.10 e NumPy 2, passaram 3 743 testes e 37 ficaram
+por executar. Com NumPy 1 passaram 152 testes selecionados. Passaram as
+auditorias de física, contratos entity, datasets e paridade, bem como 18 janelas
+das REC portuguesas. Os 20 datasets SoftCPS correram episódios curtos com os
+agentes predefinidos. O teste de desempenho passou numa repetição isolada e
+foram executados os cinco notebooks. O wheel e a distribuição de código-fonte
+passaram o `twine check`. O wheel instalado exportou KPIs, BAU e manifesto a
+partir de um diretório fora do checkout.
+
 ## v2.2.0 — 2026-11-17 — alinhada com o CityLearn 3.5.0
 
 Responsável: **Tiago Fonseca** ([@calofonseca](https://github.com/calofonseca)).

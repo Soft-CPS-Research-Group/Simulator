@@ -9,6 +9,35 @@ Portuguese version: [pt/releases.md](pt/releases.md).
 
 Default release owner for this fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.0.0 — Unreleased
+
+SoftCPS REC Simulator is aligned with
+[CityLearn 3.9.2](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.2)
+(commit `6d1db51d7d091467ecb70a6861c1040c8609ed9c`). The distribution remains
+`softcpsrecsimulator`, the import and CLI remain `citylearn`, and the repository
+continues to ship the 19 `ALADI *` datasets and `EC_Ermesinde`.
+Legacy ALADI and Ermesinde schemas use the current passive agent where their
+previous default was retired. Ermesinde exports are dated from 1 January 2025.
+
+- Includes the upstream revisions to observations, action feedback, fault
+  handling, storage and EV physics, deferred loads, electrical limits, BAU
+  references and KPIs. Upstream notes cover
+  [3.6.0 through 3.9.2](https://github.com/citylearn-project/CityLearn/blob/v3.9.2/docs/releases.md).
+- Requires Python 3.10 or newer. Add the `parquet`, `dynamics` or `rl` extra for
+  Parquet data, LSTM thermal dynamics or the bundled RL controllers.
+- The `flat` and `entity` observation contracts and KPI definitions changed.
+  See [migration from 2.2.0](migration.md#upgrade-from-softcps-220-to-300).
+
+### Validation
+
+On Linux with Python 3.10 and NumPy 2, the full suite had 3,743 passes and
+37 skips. A focused NumPy 1 run passed 152 tests. Physics, entity contracts, dataset
+rollouts, refactor parity and 18 Portuguese REC windows passed. The 20 SoftCPS
+datasets ran short episodes with their default agents. The performance smoke
+check passed on a separate rerun, and all five notebooks ran. The wheel and
+source distribution passed `twine check`, and the installed wheel passed a KPI,
+BAU and manifest export from outside the checkout.
+
 ## v2.2.0 — 2026-11-17 — aligned with CityLearn 3.5.0
 
 Release maintainer: **Tiago Fonseca** ([@calofonseca](https://github.com/calofonseca)).

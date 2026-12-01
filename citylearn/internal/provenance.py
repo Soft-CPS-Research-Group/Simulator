@@ -11,19 +11,54 @@ from dataclasses import dataclass, field
 import numpy as np
 
 DEFINITION_VERSION = '1.1'
-KPI_DEFINITION_VERSION = '1.9.0'
+KPI_DEFINITION_VERSION = '2.0.0'
 EPS = 1e-10
 
 
 def add(target, source, scale=1.0):
+    if not source:
+        return target
+    target_get = target.get
+    if scale == 1.0:
+        for key, (energy, carbon) in source.items():
+            old = target_get(key)
+            if old is None:
+                target[key] = (energy, carbon)
+            else:
+                target[key] = (old[0] + energy, old[1] + carbon)
+    elif scale == 0.0:
+        for key in source:
+            if key not in target:
+                target[key] = (0.0, 0.0)
+    else:
+        for key, (energy, carbon) in source.items():
+            old = target_get(key)
+            if old is None:
+                target[key] = (energy*scale, carbon*scale)
+            else:
+                target[key] = (old[0] + energy*scale, old[1] + carbon*scale)
+    return target
+
+
+def _add_scaled(target, source, factor):
+    if not source or factor == 0.0:
+        return target
+    target_get = target.get
     for key, (energy, carbon) in source.items():
-        old = target.get(key, (0.0, 0.0))
-        target[key] = (old[0] + energy*scale, old[1] + carbon*scale)
+        ef = energy*factor
+        if abs(ef) > EPS:
+            old = target_get(key)
+            if old is None:
+                target[key] = (ef, carbon*factor)
+            else:
+                target[key] = (old[0] + ef, old[1] + carbon*factor)
     return target
 
 
 def scaled(bag, factor):
-    return {key: (e*factor, c*factor) for key, (e, c) in bag.items() if abs(e*factor) > EPS}
+    if not bag or factor == 0.0:
+        return {}
+    return {key: (ef, c*factor) for key, (e, c) in bag.items() if abs(ef := e*factor) > EPS}
 
 
 def energy(bag):
@@ -57,6 +92,13 @@ class CityLearnProvenanceService:
     def _require_enabled(self):
         if not self.enabled:
             raise RuntimeError('Energy provenance is disabled; construct CityLearnEnv with energy_provenance=True.')
+
+    def __setstate__(self, state):
+        # Stocks are keyed by the battery's object id. A deepcopy or pickle round trip gives every battery a new id,
+        # so re-key them here; otherwise the next synchronisation books all stored energy as asset_exit or mobility
+        # and opens new unknown stocks (CityLearn #307).
+        self.__dict__.update(state)
+        self.stocks = {id(stock.battery): stock for stock in self.stocks.values()}
 
     def reset(self, empty=False):
         self.stocks = {}
@@ -130,7 +172,7 @@ class CityLearnProvenanceService:
                 else:
                     old = energy(stock.bag)
                     remaining = min(max(event['after']/old, 0.0), 1.0) if old > EPS else 0.0
-                    self.sink(owner, 'loss', scaled(stock.bag, 1.0-remaining))
+                    _add_scaled(self.sinks[(owner, 'loss')], stock.bag, 1.0-remaining)
                     stock.bag = scaled(stock.bag, remaining)
                 stock.cursor += 1
 
@@ -233,7 +275,7 @@ class CityLearnProvenanceService:
         pool, pool_direct, sold_total = {}, 0.0, 0.0
         for name, bus in buses.items():
             local_in, local_out = sharing[name]
-            grid_in = max(bus['net'], 0.0)-local_in
+            grid_in = max(max(bus['net'], 0.0)-local_in, 0.0)
             b = bus['building']
             ci = float(b.carbon_intensity.carbon_intensity[t])
             grid_key = ('grid' if np.isfinite(ci) else 'grid_unknown_carbon', name)
@@ -261,12 +303,12 @@ class CityLearnProvenanceService:
                 bus['mix'] = scaled(bus['known'], 1.0/denominator) if denominator > EPS else {}
                 direct_input = bus['pv']+pool_direct*local_in/sold_total if sold_total > EPS else bus['pv']
                 bus['direct'] = direct_input/bus['supply'] if bus['supply'] > EPS else 0.0
-            self.sink(name, 'load', scaled(bus['mix'], bus['load']))
+            _add_scaled(self.sinks[(name, 'load')], bus['mix'], bus['load'])
             add(self.internal_transfers[(name, 'local_import')], pool,
                 local_in/sold_total if sold_total > EPS else 0.0)
             add(self.internal_transfers[(name, 'local_export')], bus['mix'], local_out)
             self.direct_load[name] += bus['direct']*bus['load']
-            self.sink(name, 'grid_export', scaled(bus['mix'], max(-bus['net'], 0.0)-local_out))
+            _add_scaled(self.sinks[(name, 'grid_export')], bus['mix'], max(max(-bus['net'], 0.0)-local_out, 0.0))
         for stock, known, coefficient, losses, loss_coefficient, external_sinks in pending_stocks:
             mix = buses[stock.owner]['mix']
             stock.bag = add(known, mix, coefficient)
@@ -351,7 +393,7 @@ class CityLearnProvenanceService:
         metadata = dict(definition_version=DEFINITION_VERSION, kpi_definition_version=KPI_DEFINITION_VERSION,
                     ev_feasibility='individual_conditioned_on_service_headroom_physical_replay_v2',
                     ev_departure_audit=dict(
-                        definition_version='ev-departure-audit-v1',
+                        definition_version='ev-departure-audit-v2',
                         legacy_feasibility='unchanged_permissive_missing_data',
                         population='active_charger_departures_in_evaluated_member_window',
                         scope='individual_replay_from_observed_session_boundary_not_joint_scheduling',

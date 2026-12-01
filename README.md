@@ -12,7 +12,7 @@ Use it to configure renewable energy communities with buildings and thermal syst
 python -m pip install softcpsrecsimulator
 ```
 
-The Python import name is `citylearn`, as in CityLearn. Use Python 3.9 or newer in a virtual environment. See the [installation guide](docs/source/installation.rst) for optional dependencies, including Parquet support.
+Use Python 3.10 or newer in a virtual environment. The Python import and the CLI are both `citylearn`. The [installation guide](docs/source/installation.rst) covers optional dependencies for Parquet, LSTM dynamics and the bundled RL agents.
 
 ## Configure your community
 
@@ -50,7 +50,7 @@ kpis = env.evaluate_v2()
 selected = [
     "district_cost_total_control_eur",
     "district_energy_grid_total_import_control_kwh",
-    "district_ev_performance_departure_min_acceptable_feasible_ratio",
+    "district_ev_departure_audit_min_acceptable_service_feasible_ratio",
     "district_electrical_service_phase_violations_energy_total_kwh",
 ]
 print(kpis.loc[

@@ -317,17 +317,16 @@ def runtime_window(path, start, end, label):
                 assert not any('EV-M020-' in eid for eid in env.entity_specs['tables'].get('ev', {}).get('ids', []))
             if global_t in ticks:
                 snapshots.append(dict(time_step=global_t, counts=expected['counts'], topology_version=env.topology_version))
-            if env.terminated:
+            if env.done:
                 break
-            obs, reward, terminated, truncated, _ = env.step(policy.predict(obs, deterministic=True))
+            obs, reward, _, _, _ = env.step(policy.predict(obs, deterministic=True))
             assert np.isfinite(reward).all()
             rows = env._last_community_market_settlement
             assert abs(sum(r['local_import_kwh']-r['local_export_kwh'] for r in rows)) < 1e-4
             for r in rows:
                 assert r['grid_import_price'] >= 0 and r['grid_export_price'] == 0
                 assert abs(r['local_buy_price']-.8*r['grid_import_price']) < 1e-8
-            if truncated:
-                raise AssertionError('Unexpected truncation')
+        assert env.time_step == end - start, 'The episode did not execute the full audit window'
         executed = [e for e in env.topology_event_log if start <= e['time_step'] <= end]
         declared = [e for e in original.get('topology_events', []) if start <= e['time_step'] <= end]
         assert [e['id'] for e in executed] == [e['id'] for e in declared]

@@ -1,7 +1,8 @@
 import math
 from typing import Any, List, Tuple
 import numpy as np
-from citylearn.agents.base import Agent
+from citylearn import random_streams
+from citylearn.agents.base import Agent, require_flat_interface
 from citylearn.citylearn import CityLearnEnv
 
 class TabularQLearning(Agent):
@@ -30,12 +31,19 @@ class TabularQLearning(Agent):
     ----------------
     **kwargs: Any
         Other keyword arguments used to initialize :py:class:`citylearn.agents.base.Agent` super class.
+
+    Notes
+    -----
+    Random exploration actions, and the fallback action for observations whose Q-values are all still NaN, are
+    sampled from the action spaces. Spaces that are not already seeded are seeded from :attr:`random_seed`, the
+    environment's seed, so runs with the same seed are repeatable.
     """
     
     def __init__(
         self, env: CityLearnEnv, epsilon: float = None, minimum_epsilon: float = None, epsilon_decay: float = None, 
         learning_rate: float = None, discount_factor: float = None, q_init_value: float = None, **kwargs: Any,
     ):
+        require_flat_interface(env, type(self).__name__)
         super().__init__(env, **kwargs)
         self.epsilon = 1.0 if epsilon is None else epsilon
         self.epsilon_init = self.epsilon
@@ -44,6 +52,7 @@ class TabularQLearning(Agent):
         self.learning_rate = 0.05 if learning_rate is None else learning_rate
         self.discount_factor = 0.90 if discount_factor is None else discount_factor
         self.q_init_value = np.nan if q_init_value is None else q_init_value
+        self._seed_action_spaces()
         self.q, self.q_exploration, self.q_exploitation = self.__initialize_q()
         self.__explored = False
 
@@ -69,11 +78,8 @@ class TabularQLearning(Agent):
         
         deterministic = False if deterministic is None else deterministic
         actions = None
-        seed = self.random_seed if self.random_seed is None else self.random_seed + self.time_step
-        nprs = np.random.RandomState(seed)
-        
 
-        if deterministic or nprs.random() > self.epsilon:
+        if deterministic or self.__exploration_draw() > self.epsilon:
             # Use q-function to decide action
             actions = self.__exploit(observations)
             self.__explored = False
@@ -90,6 +96,14 @@ class TabularQLearning(Agent):
         self.actions = actions
         self.next_time_step()
         return actions
+
+    def __exploration_draw(self) -> float:
+        """Uniform draw that decides between exploration and exploitation at this time step.
+
+        It is the next value of one generator per episode, derived from :py:attr:`random_seed` and the episode.
+        """
+
+        return self.episode_random_generator(random_streams.AGENT_EXPLORATION).random()
 
     def __exploit(self, observations: List[List[float]]) -> List[List[float]]:
         """Select deterministic actions from Q-Table i.e. action with max Q-value for given observations."""
@@ -138,8 +152,8 @@ class TabularQLearning(Agent):
 
             next_q = self.q[i][n]
             # Bellman target uses the best next-state value, not its action index;
-            # unvisited (all-NaN) states contribute zero.
-            next_max_q = 0.0 if np.all(np.isnan(next_q)) else float(np.nanmax(next_q))
+            # terminal transitions and unvisited (all-NaN) states contribute zero.
+            next_max_q = 0.0 if terminated or np.all(np.isnan(next_q)) else float(np.nanmax(next_q))
             
             # update q
             new_q = current_q + self.learning_rate*(r + self.discount_factor*next_max_q - current_q)

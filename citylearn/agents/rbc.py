@@ -2,6 +2,7 @@ from typing import Any, Mapping, List, Union
 from citylearn.agents.base import Agent
 from citylearn.citylearn import CityLearnEnv
 from citylearn.building import Building
+from citylearn.internal.scalars import clip_action
 
 class RBC(Agent):
     r"""Base rule based controller class.
@@ -101,7 +102,7 @@ class HourRBC(RBC):
             actions = super().predict(observations, deterministic=deterministic)
         
         else:
-            for m, a, n, o in zip(self.action_map, self.action_names, self.observation_names, observations):
+            for m, a, n, o, s in zip(self.action_map, self.action_names, self.observation_names, observations, self.action_space):
                 hour_observation = o[n.index('hour')]
                 hour = int(round(hour_observation))
                 # Support both 0-23 and 1-24 hour encodings.
@@ -122,7 +123,16 @@ class HourRBC(RBC):
                             break
                     else:
                         raise KeyError(f'Hour {hour_observation} not defined in action map for action {a_}.')
-                
+
+                # The storage rule also reaches EV chargers, and a charger that cannot discharge has the
+                # action space [0, 1]: keep EV actions inside their space. A negative action had no effect
+                # on such a charger, so the simulation does not change.
+                if s.shape[0] == len(actions_):
+                    actions_ = [
+                        clip_action(v, lo, hi) if name.startswith('electric_vehicle_storage_') else v
+                        for name, v, lo, hi in zip(a, actions_, s.low.tolist(), s.high.tolist())
+                    ]
+
                 actions.append(actions_)
 
             self.actions = actions
@@ -130,6 +140,17 @@ class HourRBC(RBC):
         
         return actions
     
+    @staticmethod
+    def _deferrable_start_map() -> Mapping[int, float]:
+        """Hour map that starts a deferrable appliance's pending cycle as soon as it may start.
+
+        The hour-based controllers schedule storage and HVAC only. A deferrable cycle that is never started is
+        missed (nothing starts it at its deadline), so they start it at the first step its window allows, as an
+        unmanaged household would.
+        """
+
+        return {hour: 1.0 for hour in Building.get_periodic_observation_metadata()['hour']}
+
     def __verify_action_map(self, action_names: List[str], action_map: Mapping[str, Mapping[int, float]], index: int = None):
         missing_actions = [a for a in action_names if a not in list(action_map.keys())]
         message = f'Undefined maps for actions: {missing_actions}'
@@ -214,6 +235,10 @@ class BasicRBC(HourRBC):
 
                         action_map[n][hour] = value
                 
+                elif n.startswith('deferrable_appliance'):
+                    # Not part of the hour schedule: start each pending cycle as soon as it may start (CityLearn #309).
+                    action_map[n] = HourRBC._deferrable_start_map()
+
                 else:
                     raise ValueError(f'Unknown action name: {n}')
 
@@ -323,6 +348,10 @@ class OptimizedRBC(BasicRBC):
 
                         action_map[n][hour] = value
                 
+                elif n.startswith('deferrable_appliance'):
+                    # Not part of the hour schedule: start each pending cycle as soon as it may start (CityLearn #309).
+                    action_map[n] = HourRBC._deferrable_start_map()
+
                 else:
                     raise ValueError(f'Unknown action name: {n}')
 
@@ -401,15 +430,24 @@ class BasicBatteryRBC(BasicRBC):
 
                         action_map[n][hour] = value
                 
+                elif n.startswith('deferrable_appliance'):
+                    # Not part of the hour schedule: start each pending cycle as soon as it may start (CityLearn #309).
+                    action_map[n] = HourRBC._deferrable_start_map()
+
                 else:
                     raise ValueError(f'Unknown action name: {n}')
 
         HourRBC.action_map.fset(self, action_map)
 
 class BasicElectricVehicleRBC_ReferenceController(BasicRBC): #change the name
-    r"""A rule-based controller that charges EVs to the maximum of the chargers and to the maximum of the battery upon connection.
+    r"""An hour-of-day rule-based reference controller with an EV, battery, HVAC and DHW schedule.
 
-    The EV battery is charged at the maximum available charging power whenever it is connected.
+    It does not charge EVs at full power whenever they are connected. The EV action follows a fixed daily
+    schedule: 0.4 before 07:00, 1.0 from 07:00, -1.0 (full discharge) from 10:00, -0.6 from 15:00 and 0.8
+    from 20:00. The battery discharges at -0.08 from 09:00 to 21:00 and charges at 0.091 otherwise; DHW
+    storage and deferrable appliance actions are always 1. Actions it does not know raise ``ValueError``.
+    For EV charging that follows the users' departure targets, use the rule baselines in
+    :py:mod:`citylearn.agents.baseline`.
 
     Parameters
     ----------

@@ -5,7 +5,8 @@ import hashlib
 import importlib
 import logging
 import os
-from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Set, Tuple, Union
+import warnings
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, NamedTuple, Optional, Set, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -21,13 +22,27 @@ from citylearn.data import (
 from citylearn.electric_vehicle import ElectricVehicle
 from citylearn.energy_model import Battery, DeferrableAppliance, Escalator
 from citylearn.reward_function import MultiBuildingRewardFunction, RewardFunction
+from citylearn.random_streams import namespaced_key
 from citylearn.utilities import parse_bool
-from citylearn.internal import loading_inputs, loading_components
+from citylearn.internal import grid_availability, loading_inputs, loading_components
+from citylearn.internal.baseline import BaselineEVChargingSource
 
-LOGGER = logging.getLogger()
+LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from citylearn.citylearn import CityLearnEnv
+
+
+class MemberWindow(NamedTuple):
+    """Active window of a dynamic-topology member source, in global dataset time steps.
+
+    `start` is the first activation and `end` (exclusive) the end of that activation, clipped to the
+    simulation end. `rejoins` is true when the member is activated again after leaving.
+    """
+
+    start: int
+    end: int
+    rejoins: bool = False
 
 
 @dataclass
@@ -45,8 +60,12 @@ class CityLearnLoadingService:
         self.env = env
         self._dynamic_mode: bool = False
         self._dynamic_expected_rows: int = 0
-        self._dynamic_member_windows: Dict[str, Tuple[int, int]] = {}
-        self._dynamic_charger_windows: Dict[Tuple[str, str], Tuple[int, int]] = {}
+        self._dynamic_member_windows: Dict[str, MemberWindow] = {}
+        self._dynamic_charger_windows: Dict[Tuple[str, str], MemberWindow] = {}
+        self._dynamic_rejoining_members: set = set()
+        self._dynamic_dataset_rows: Optional[int] = None
+        self._timeseries_row_counts: Dict[str, int] = {}
+        self._charger_soc_unit_cache: Dict[str, Dict[str, str]] = {}
         self._shared_timeseries_cache: Dict[Tuple[Any, ...], Any] = {}
 
     @staticmethod
@@ -110,9 +129,15 @@ class CityLearnLoadingService:
         """Return env objects as defined by schema."""
 
         schema['root_directory'] = kwargs['root_directory'] if kwargs.get('root_directory') is not None else schema['root_directory']
+        # The environment resolved the physics version from its argument and the schema.
+        schema['physics_version'] = getattr(self.env, 'physics_version', schema.get('physics_version'))
         schema['random_seed'] = schema.get('random_seed', None) if kwargs.get('random_seed', None) is None else kwargs['random_seed']
         if schema['random_seed'] is None:
             schema['random_seed'] = self.env.random_seed
+        # Resolved by the environment from its constructor argument or the schema.
+        schema['random_stream_version'] = self.env.random_stream_version
+        # The constructor option `random_stream_namespace` (not a schema key) extends every stream key below.
+        schema['random_stream_namespace'] = getattr(self.env, 'random_stream_namespace', None)
         from citylearn.internal.temporal import TimeAxis, snapshot_inputs
         self.env._initialization_seed = schema['random_seed']
         self.env._input_snapshot = snapshot_inputs(schema)
@@ -134,7 +159,7 @@ class CityLearnLoadingService:
 
         schema['deferrable_appliance_observations_helper'] = {
             key: value for key, value in schema["observations"].items()
-            if key.startswith("deferrable_appliance_")
+            if key.startswith("deferrable_appliance_") and key != "deferrable_appliance_electricity_consumption"
         }
         schema['deferrable_appliance_actions_helper'] = {
             key: value for key, value in schema["actions"].items()
@@ -175,7 +200,7 @@ class CityLearnLoadingService:
                 k
                 for k, v in schema['observations'].items()
                 if not k.startswith("electric_vehicle_")
-                and not k.startswith("deferrable_appliance_")
+                and (not k.startswith("deferrable_appliance_") or k == "deferrable_appliance_electricity_consumption")
                 and not k.startswith("escalator_")
                 and parse_bool(v.get('shared_in_central_agent', False), default=False, path=f'observations.{k}.shared_in_central_agent')
             ]
@@ -188,6 +213,15 @@ class CityLearnLoadingService:
 
         schema['simulation_start_time_step'] = kwargs['simulation_start_time_step'] if kwargs.get('simulation_start_time_step') is not None else schema['simulation_start_time_step']
         schema['simulation_end_time_step'] = kwargs['simulation_end_time_step'] if kwargs.get('simulation_end_time_step') is not None else schema['simulation_end_time_step']
+        if (
+            kwargs.get('episode_time_steps') is None
+            and isinstance(schema['episode_time_steps'], list)
+            and (kwargs.get('simulation_start_time_step') is not None or kwargs.get('simulation_end_time_step') is not None)
+        ):
+            schema['episode_time_steps'] = self._restrict_schema_episodes(
+                schema['episode_time_steps'], schema['simulation_start_time_step'], schema['simulation_end_time_step']
+            )
+
         episode_tracker = EpisodeTracker(schema['simulation_start_time_step'], schema['simulation_end_time_step'])
 
         pv_sizing_data = None
@@ -198,9 +232,12 @@ class CityLearnLoadingService:
         self._dynamic_expected_rows = int(episode_tracker.simulation_time_steps)
         self._dynamic_member_windows = {}
         self._dynamic_charger_windows = {}
+        self._dynamic_rejoining_members = set()
+        self._dynamic_dataset_rows = None
         self._shared_timeseries_cache = {}
 
         if dynamic_mode:
+            self._validate_dynamic_simulation_window(schema)
             self._dynamic_member_windows = self._build_dynamic_member_windows(schema, self._dynamic_expected_rows)
             self._dynamic_charger_windows = self._build_dynamic_charger_windows(
                 schema,
@@ -290,26 +327,52 @@ class CityLearnLoadingService:
         for i, building_name in enumerate(buildings_to_include):
             buildings.append(self.load_building(i, building_name, schema, episode_tracker, pv_sizing_data, battery_sizing_data, **kwargs))
 
+        self._validate_unique_charger_ids(buildings)
+        # A calendar that is too short or describes another clock than the calendar columns fails here (#464).
+        self.env._time_axis.validate(schema, buildings[0] if buildings else None)
+
         if not dynamic_mode:
             self._validate_static_action_asset_consistency(buildings)
 
         electric_vehicles: List[ElectricVehicle] = []
-        if kwargs.get('electric_vehicles_def') is not None and len(kwargs['electric_vehicles_def']) > 0:
-            electric_vehicle_schemas = kwargs['electric_vehicles_def']
-        else:
-            electric_vehicle_schemas = schema.get('electric_vehicles_def', {})
+        electric_vehicle_schemas = schema.get('electric_vehicles_def', None) or {}
+        selection = self._select_electric_vehicles(kwargs.get('electric_vehicles'), electric_vehicle_schemas)
+
+        if isinstance(selection, list):
+            # Instances are used as given, as for `buildings`.
+            electric_vehicles = selection
+
+            for electric_vehicle in electric_vehicles:
+                electric_vehicle.episode_tracker = episode_tracker
+                electric_vehicle.battery.episode_tracker = episode_tracker
+
+            electric_vehicle_schemas = {}
 
         for electric_vehicle_name, electric_vehicle_schema in electric_vehicle_schemas.items():
-            include_ev = True if dynamic_mode else parse_bool(
-                electric_vehicle_schema.get('include', True),
-                default=True,
-                path=f'electric_vehicles_def.{electric_vehicle_name}.include',
-            )
+            if selection is not None:
+                # An explicit selection overrides the schema's `include` flags, as for `buildings`.
+                include_ev = electric_vehicle_name in selection
+            else:
+                include_ev = True if dynamic_mode else parse_bool(
+                    electric_vehicle_schema.get('include', True),
+                    default=True,
+                    path=f'electric_vehicles_def.{electric_vehicle_name}.include',
+                )
             if include_ev:
                 time_step_ratio = buildings[0].time_step_ratio if len(buildings) > 0 else 1.0
                 electric_vehicles.append(
                     self.load_electric_vehicle(electric_vehicle_name, schema, electric_vehicle_schema, episode_tracker, time_step_ratio)
                 )
+
+        max_ev_capacity = max(
+            (float(getattr(getattr(ev, 'battery', None), 'capacity', 0.0) or 0.0) for ev in electric_vehicles),
+            default=0.0,
+        )
+        if max_ev_capacity > 0.0:
+            for building in buildings:
+                building._ev_fleet_max_capacity_kwh = max_ev_capacity
+                if max_ev_capacity > 100.0 and getattr(building, 'electric_vehicle_chargers', None):
+                    building.observation_space = building.estimate_observation_space(include_all=False, normalize=False)
 
         reward_schema = schema['reward_function']
         reward_type = reward_schema['type']
@@ -348,7 +411,18 @@ class CityLearnLoadingService:
                 constructor = getattr(module, class_name)
                 reward_functions[name] = constructor(None, **r_attr)
 
-            reward_function = MultiBuildingRewardFunction(None, reward_functions)
+            configured_specs = {
+                key: (r_type, dict(reward_attrs.get(key, default_attrs) or {}))
+                for key, r_type in reward_type.items()
+                if key != 'default' and r_type is not None
+            }
+            default_spec = (default_type, dict(default_attrs or {})) if default_type is not None else None
+            reward_function = MultiBuildingRewardFunction(
+                None,
+                reward_functions,
+                configured_specs=configured_specs,
+                default_spec=default_spec,
+            )
 
         else:
             reward_function_attributes = reward_attrs if reward_override_kwargs is None else reward_override_kwargs
@@ -367,6 +441,39 @@ class CityLearnLoadingService:
             schema['shared_observations'],
             episode_tracker,
         )
+
+    @staticmethod
+    def _restrict_schema_episodes(splits, simulation_start: int, simulation_end: int) -> List[List[int]]:
+        """Clip a schema's explicit episode list to a simulation window the caller narrowed (CityLearn #308).
+
+        Only the window's rows are loaded, so a schema episode outside it would read past the data
+        or simulate rows outside the window. Each episode keeps the part that overlaps the window,
+        and episodes without an interval inside it are dropped.
+        """
+
+        simulation_start, simulation_end = int(simulation_start), int(simulation_end)
+        restricted = []
+
+        for split in splits:
+            try:
+                start, end = int(split[0]), int(split[1])
+            except (TypeError, ValueError, IndexError):
+                return splits  # malformed: let the episode tracker raise its error
+
+            clipped_start, clipped_end = max(start, simulation_start), min(end, simulation_end)
+
+            if clipped_start > clipped_end or (clipped_start == clipped_end and start < end):
+                continue
+
+            restricted.append([clipped_start, clipped_end])
+
+        if not restricted:
+            raise ValueError(
+                f'None of the schema episode_time_steps {splits} overlaps the simulation window '
+                f'({simulation_start}, {simulation_end}). Pass episode_time_steps for this window.'
+            )
+
+        return restricted
 
     @staticmethod
     def _import_object(path: str):
@@ -427,10 +534,16 @@ class CityLearnLoadingService:
         member_window = self._dynamic_member_windows.get(building_name)
         inputs = loading_inputs.load_building_inputs(self, building_name, schema, expected_rows, member_window)
         options['time_step_ratio'] = inputs.time_step_ratio
+        available_grid_power = grid_availability.load(
+            self, building_name, building_schema, schema, expected_rows, member_window)
+
+        if available_grid_power is not None:
+            options['available_grid_power'] = available_grid_power
+
         building_type = ('citylearn.citylearn.Building' if building_schema.get('type') is None
                          else building_schema['type'])
         constructor = loading_components.component_constructor(building_type, f'buildings.{building_name}.type')
-        loading_components.add_model_options(options, building_name, building_schema, schema, episode_tracker)
+        loading_components.add_model_options(options, building_name, building_schema, schema, episode_tracker, constructor)
         outage = loading_components.outage_options(index, building_name, building_schema, kwargs)
         chargers = loading_components.load_chargers(
             self, building_name, building_schema, schema, episode_tracker, expected_rows, inputs.time_step_ratio)
@@ -452,9 +565,15 @@ class CityLearnLoadingService:
             observation_metadata=observation_metadata, action_metadata=action_metadata,
             carbon_intensity=inputs.carbon_intensity, pricing=inputs.pricing, name=building_name,
             seconds_per_time_step=schema['seconds_per_time_step'], random_seed=schema['random_seed'],
+            random_stream_version=schema['random_stream_version'],
+            random_stream_key=namespaced_key(('building', building_name), schema.get('random_stream_namespace')),
             episode_tracker=episode_tracker, **outage, **options,
         )
+        building.random_stream_namespace = schema.get('random_stream_namespace')
         building._declared_inactive_actions = set(inactive_actions)
+        building.physics_version = getattr(self.env, 'physics_version', schema.get('physics_version'))
+        building.baseline_version = getattr(self.env, 'baseline_version', schema.get('baseline_version'))
+        building._baseline_ev_charging_source = BaselineEVChargingSource(self.env)
         loading_components.configure_devices(
             building, building_name, building_type, building_schema, schema, index, kwargs,
             pv_sizing_data, battery_sizing_data,
@@ -627,13 +746,23 @@ class CityLearnLoadingService:
         """Initialize and return an electric vehicle model."""
 
         attrs = electric_vehicle_schema['battery']['attributes']
+        battery_type = electric_vehicle_schema['battery'].get('type', 'citylearn.energy_model.Battery')
+        module, class_name = battery_type.rsplit('.', 1)
+        battery_constructor = getattr(importlib.import_module(module), class_name)
+        if not issubclass(battery_constructor, Battery):
+            raise ValueError('An electric vehicle battery must extend Battery')
+        from citylearn.community_dataset import InventoryBattery
         capacity = attrs['capacity']
-        nominal_power = attrs['nominal_power']
         initial_soc = attrs.get('initial_soc')
         if initial_soc is None:
             seed_source = f"{schema['random_seed']}:{electric_vehicle_name}:initial_soc"
+            if schema.get('random_stream_namespace') is not None:
+                seed_source += f":{schema['random_stream_namespace']}"
             deterministic_seed = int(hashlib.md5(seed_source.encode('utf-8')).hexdigest()[:8], 16)
-            initial_soc = float(np.random.RandomState(deterministic_seed).uniform(0.0, 1.0))
+            # Draw within the declared SOC limits; InventoryBattery rejects an initial SOC outside them.
+            initial_soc = float(np.random.RandomState(deterministic_seed).uniform(
+                attrs.get('min_soc', 0.0), attrs.get('max_soc', 1.0),
+            ))
         depth_of_discharge = attrs.get('depth_of_discharge', 1.0)
         loss_coefficient = attrs.get('loss_coefficient', 0.0)
 
@@ -648,17 +777,20 @@ class CityLearnLoadingService:
         # its own seed, as `initial_soc` above does; a shared seed gave every EV identical values.
         battery_random_seed = attrs.get('random_seed')
         if battery_random_seed is None:
-            seed_source = f"{schema['random_seed']}:{electric_vehicle_name}:battery"
-            battery_random_seed = int(hashlib.md5(seed_source.encode('utf-8')).hexdigest()[:8], 16)
+            # The stream key below separates the EVs; the seed stays the environment seed.
+            battery_random_seed = schema['random_seed']
 
         battery_kwargs = {
             'capacity': capacity,
-            'nominal_power': nominal_power,
             'initial_soc': initial_soc,
             'loss_coefficient': loss_coefficient,
             'seconds_per_time_step': schema['seconds_per_time_step'],
             'time_step_ratio': time_step_ratio,
             'random_seed': battery_random_seed,
+            'random_stream_version': schema['random_stream_version'],
+            'random_stream_key': () if attrs.get('random_seed') is not None else namespaced_key(
+                ('electric_vehicle', electric_vehicle_name, 'battery'), schema.get('random_stream_namespace'),
+            ),
             'episode_tracker': episode_tracker,
             'depth_of_discharge': depth_of_discharge,
         }
@@ -668,6 +800,7 @@ class CityLearnLoadingService:
             'capacity_loss_coefficient',
             'power_efficiency_curve',
             'capacity_power_curve',
+            'discharge_power_curve',
             'max_charge_kw',
             'max_discharge_kw',
             'min_soc',
@@ -678,12 +811,12 @@ class CityLearnLoadingService:
             if attribute in attrs:
                 battery_kwargs[attribute] = attrs[attribute]
 
-        battery_type = electric_vehicle_schema['battery'].get('type', 'citylearn.energy_model.Battery')
-        module, class_name = battery_type.rsplit('.', 1)
-        battery_constructor = getattr(importlib.import_module(module), class_name)
-        if not issubclass(battery_constructor, Battery):
-            raise ValueError('An electric vehicle battery must extend Battery')
-        battery = battery_constructor(**battery_kwargs)
+        # InventoryBattery derives nominal_power from max_charge_kw and max_discharge_kw.
+        if 'nominal_power' in attrs or not issubclass(battery_constructor, InventoryBattery):
+            battery_kwargs['nominal_power'] = attrs['nominal_power']
+
+        with loading_components.curve_path(f'electric_vehicles_def.{electric_vehicle_name}.battery.attributes'):
+            battery = battery_constructor(**battery_kwargs)
 
         electric_vehicle_type = 'citylearn.citylearn.ElectricVehicle' if electric_vehicle_schema.get('type', None) is None else electric_vehicle_schema['type']
         electric_vehicle_type_module = '.'.join(electric_vehicle_type.split('.')[0:-1])
@@ -731,6 +864,10 @@ class CityLearnLoadingService:
         appliance_class_name = appliance_type.split('.')[-1]
         appliance_class = getattr(importlib.import_module(appliance_module), appliance_class_name)
         attributes = dict(appliance_schema.get('attributes', {}) or {})
+        attributes.setdefault('random_stream_version', schema['random_stream_version'])
+        attributes.setdefault('random_stream_key', namespaced_key(
+            ('building', building_name, 'deferrable_appliance', appliance_name), schema.get('random_stream_namespace'),
+        ))
 
         appliance = appliance_class(
             deferrable_appliance_simulation=simulation,
@@ -752,7 +889,7 @@ class CityLearnLoadingService:
         episode_tracker: EpisodeTracker,
         *,
         expected_rows: int,
-        window: Optional[Tuple[int, int]],
+        window: Optional[MemberWindow],
         time_step_ratio: float,
     ) -> Escalator:
         """Load one aggregate escalator demand series and operating specification."""
@@ -761,9 +898,9 @@ class CityLearnLoadingService:
         if not simulation_file:
             raise ValueError(f'buildings.{building_name}.escalators.{escalator_name}.simulation is required.')
         filepath = os.path.join(schema['root_directory'], simulation_file)
-        dataframe = self._read_simulation_dataframe(schema, filepath)
-        dataframe = self._align_dynamic_timeseries_dataframe(
-            dataframe,
+        dataframe = self._read_member_timeseries(
+            schema,
+            filepath,
             expected_rows=expected_rows,
             window=window,
             source_label=f'buildings.{building_name}.escalators.{escalator_name}.simulation',
@@ -777,6 +914,10 @@ class CityLearnLoadingService:
         class_name = escalator_type.split('.')[-1]
         constructor = getattr(importlib.import_module(module_name), class_name)
         attributes = dict(escalator_schema.get('attributes', {}) or {})
+        attributes.setdefault('random_stream_version', schema['random_stream_version'])
+        attributes.setdefault('random_stream_key', namespaced_key(
+            ('building', building_name, 'escalator', escalator_name), schema.get('random_stream_namespace'),
+        ))
         return constructor(
             escalator_simulation=simulation,
             episode_tracker=episode_tracker,
@@ -813,20 +954,35 @@ class CityLearnLoadingService:
         filepath: Union[str, os.PathLike],
         *,
         csv_dtypes: Optional[Mapping[str, Any]] = None,
+        require_window: bool = True,
     ) -> pd.DataFrame:
-        """Read only the configured simulation window from a CSV or Parquet time series file."""
+        """Read only the configured simulation window from a CSV or Parquet time series file.
 
+        With `require_window`, a file that ends before `simulation_end_time_step` raises a
+        `ValueError` that names the last valid end step, instead of failing with an `IndexError`
+        at the last step of the run. Dynamic topology passes `False` for member files, which may
+        end early when the member leaves or is never active.
+        """
+
+        padding = parse_bool(
+            schema.get('terminal_observation_padding', False),
+            default=False,
+            path='terminal_observation_padding',
+        )
         dataframe = self._read_timeseries_dataframe(
             filepath,
             start_time_step=int(schema['simulation_start_time_step']),
             end_time_step=int(schema['simulation_end_time_step']),
             csv_dtypes=csv_dtypes,
         )
-        if not parse_bool(
-            schema.get('terminal_observation_padding', False),
-            default=False,
-            path='terminal_observation_padding',
-        ):
+        if require_window:
+            window_rows = int(schema['simulation_end_time_step']) - int(schema['simulation_start_time_step']) + 1
+            if dataframe.empty or len(dataframe) < (window_rows - 1 if padding else window_rows):
+                raise self._window_past_data_error(
+                    schema, self._timeseries_row_count(filepath), f'{filepath}', padding=bool(padding),
+                )
+
+        if not padding:
             return dataframe
 
         expected_rows = (
@@ -845,18 +1001,12 @@ class CityLearnLoadingService:
 
         terminal = dataframe.iloc[-1].copy()
         # The padded row is a terminal observation, not an additional physical
-        # interval. Calendar fields describe the next quarter-hour boundary.
-        if {'month', 'hour', 'minutes', 'day_type'}.issubset(dataframe.columns):
-            minutes = int(terminal['minutes']) + int(
-                round(float(schema.get('seconds_per_time_step', 3600)) / 60.0)
-            )
-            hour_increment, terminal['minutes'] = divmod(minutes, 60)
-            hour = int(terminal['hour']) + hour_increment
-            day_increment, terminal['hour'] = divmod(hour, 24)
-            if day_increment:
-                terminal['day_type'] = (int(terminal['day_type']) % 7) + 1
-                if int(terminal['month']) == 12:
-                    terminal['month'] = 1
+        # interval. Its calendar fields describe the next step boundary.
+        if {'month', 'hour', 'day_type'}.issubset(dataframe.columns):
+            for column, value in self._terminal_calendar(
+                dataframe, float(schema.get('seconds_per_time_step', 3600)), schema.get('start_date'),
+            ).items():
+                terminal[column] = value
 
         # A vehicle whose countdown reaches one leaves at the boundary after
         # the final controlled interval. Make that transition observable to the
@@ -894,6 +1044,103 @@ class CityLearnLoadingService:
             [dataframe, terminal_frame],
             ignore_index=True,
         )
+
+    @staticmethod
+    def _window_past_data_error(schema: Mapping[str, Any], rows: int, source: str, *, padding: bool) -> ValueError:
+        """`ValueError` for a simulation window that ends after the last row of `source`."""
+
+        start = int(schema['simulation_start_time_step'])
+        end = int(schema['simulation_end_time_step'])
+        rows = int(rows)
+        last_end = rows if padding else rows - 1
+        padding_note = (
+            ' with terminal_observation_padding, which may add exactly one terminal state after the available data'
+            if padding else ''
+        )
+        data = f'{source} has {rows} rows (dataset time steps 0 to {rows - 1})'
+
+        if start > rows - 1:
+            return ValueError(
+                f'simulation_start_time_step={start} is past the end of the data: {data}, so the last valid '
+                f'simulation_start_time_step is {max(rows - 1, 0)} and the last valid simulation_end_time_step '
+                f'is {last_end}{padding_note}.'
+            )
+
+        return ValueError(
+            f'simulation_end_time_step={end} is past the end of the data: {data}, so the last valid '
+            f'simulation_end_time_step is {last_end}{padding_note}. The terminal observation of an episode '
+            'reads the row at its end time step.'
+        )
+
+    @staticmethod
+    def _terminal_calendar(dataframe: pd.DataFrame, seconds_per_time_step: float, start_date=None) -> Mapping[str, int]:
+        """Calendar fields of the row after the last one, following the file's own conventions.
+
+        The time of day is copied from the row one day earlier, so a file that writes hours 1-24 or 0-23 keeps
+        its convention. The weekday is taken from the row one week earlier when it is not a holiday (`day_type`
+        8), otherwise it follows the last row. The month advances only when the next row starts a new day and
+        the data show the current month has reached its last day.
+        """
+
+        import calendar as _calendar
+
+        rows_per_day = max(int(round(86400.0 / max(float(seconds_per_time_step), 1.0))), 1)
+        n = len(dataframe)
+        last = dataframe.iloc[-1]
+        has_minutes = 'minutes' in dataframe.columns
+        out = {}
+
+        def clock(row):
+            return (int(row['hour']), int(row['minutes']) if has_minutes else 0)
+
+        if n >= rows_per_day:
+            same_time = dataframe.iloc[n - rows_per_day]
+            out['hour'] = int(same_time['hour'])
+            if has_minutes:
+                out['minutes'] = int(same_time['minutes'])
+        else:
+            hours = dataframe['hour'].astype(int)
+            first_hour = 1 if int(hours.min()) >= 1 and int(hours.max()) == 24 else 0
+            step_minutes = int(round(float(seconds_per_time_step) / 60.0))
+            minutes = (int(last['minutes']) if has_minutes else 0) + step_minutes
+            hour_increment, minute = divmod(minutes, 60)
+            hour = (int(last['hour']) - first_hour + hour_increment) % 24 + first_hour
+            out['hour'] = hour
+            if has_minutes:
+                out['minutes'] = minute
+
+        new_day = (out['hour'], out.get('minutes', 0)) < clock(last)
+        weekday = int(last['day_type'])
+
+        if not new_day:
+            out['day_type'] = weekday
+            out['month'] = int(last['month'])
+            return out
+
+        week_earlier = n - 7 * rows_per_day
+        if week_earlier >= 0 and 1 <= int(dataframe.iloc[week_earlier]['day_type']) <= 7:
+            out['day_type'] = int(dataframe.iloc[week_earlier]['day_type'])
+        elif 1 <= weekday <= 7:
+            out['day_type'] = weekday % 7 + 1
+        else:
+            out['day_type'] = weekday
+
+        month = int(last['month'])
+        months = dataframe['month'].astype(int).to_numpy()
+        run = int(np.argmax(months[::-1] != month)) if np.any(months != month) else None
+        out['month'] = month
+        if run is not None:
+            # The current month started inside the data, so its day count is known.
+            days = int(np.ceil(run / rows_per_day))
+            year = None
+            try:
+                year = pd.Timestamp(start_date).year if start_date is not None else None
+            except (TypeError, ValueError):
+                year = None
+            length = _calendar.monthrange(year if year is not None else 2023, month)[1]
+            if days >= length:
+                out['month'] = month % 12 + 1
+        return out
 
     def _read_timeseries_dataframe(
         self,
@@ -935,8 +1182,8 @@ class CityLearnLoadingService:
             import pyarrow.parquet as pq
         except ImportError as exc:
             raise ImportError(
-                "Reading Parquet CityLearn datasets requires the optional 'pyarrow' dependency. "
-                "Install pyarrow or use CSV files in the schema."
+                "Reading Parquet CityLearn datasets requires pyarrow, an optional dependency of CityLearn. "
+                'Install it with: pip install "softcpsrecsimulator[parquet]", or use CSV files in the schema.'
             ) from exc
 
         start = 0 if start_time_step is None else max(0, int(start_time_step))
@@ -978,7 +1225,8 @@ class CityLearnLoadingService:
 
     @staticmethod
     def _noise_seed(schema, label):
-        payload = f"{schema.get('random_seed',0)}:{label}".encode()
+        namespace = schema.get('random_stream_namespace')
+        payload = (f"{schema.get('random_seed',0)}:{label}" + ('' if namespace is None else f":{namespace}")).encode()
         return int.from_bytes(hashlib.sha256(payload).digest()[:4], 'big')
 
     def _read_dataframe(self, filepath: Union[str, os.PathLike]) -> pd.DataFrame:
@@ -993,7 +1241,7 @@ class CityLearnLoadingService:
         schema: Mapping[str, Any],
         filepath: Union[str, os.PathLike],
         expected_rows: int,
-        window: Optional[Tuple[int, int]],
+        window: Optional[MemberWindow],
         source_label: str,
         noise_std: float,
     ) -> Any:
@@ -1014,10 +1262,15 @@ class CityLearnLoadingService:
             if window_cache_key in self._shared_timeseries_cache:
                 return self._shared_timeseries_cache[window_cache_key]
 
-        dataframe = self._read_simulation_dataframe(schema, filepath)
-        full_horizon_source = len(dataframe) >= int(expected_rows)
-        dataframe = self._align_dynamic_timeseries_dataframe(
-            dataframe,
+        # A file that covers the whole simulation window is the same for every member window.
+        full_horizon_source = window is None or (
+            not self._is_member_window_file(schema, filepath, window)
+            and self._timeseries_row_count(filepath)
+            >= int(schema['simulation_start_time_step']) + int(expected_rows)
+        )
+        dataframe = self._read_member_timeseries(
+            schema,
+            filepath,
             expected_rows=expected_rows,
             window=window,
             source_label=source_label,
@@ -1088,6 +1341,80 @@ class CityLearnLoadingService:
         building_schema = (schema.get('buildings', {}) or {}).get(getattr(building, 'name', ''), {})
         return set(self._normalize_action_tokens((building_schema or {}).get('inactive_actions')))
 
+    @staticmethod
+    def _select_electric_vehicles(
+        selection: Optional[List[Union[ElectricVehicle, str, int]]], electric_vehicle_schemas: Mapping[str, Any],
+    ) -> Optional[Union[Set[str], List[ElectricVehicle]]]:
+        """Resolve the `electric_vehicles` argument of :py:class:`citylearn.citylearn.CityLearnEnv`.
+
+        Returns ``None`` to keep the schema's `include` flags, a set of schema EV names for names or indices
+        (an empty set for an empty list) or the list of :py:class:`ElectricVehicle` instances to use as given.
+        """
+
+        if selection is None:
+            return None
+
+        selection = list(selection)
+        names = list(electric_vehicle_schemas.keys())
+
+        if len(selection) == 0:
+            return set()
+
+        if all(isinstance(ev, ElectricVehicle) for ev in selection):
+            return selection
+
+        if all(isinstance(ev, str) for ev in selection):
+            unknown = [ev for ev in selection if ev not in electric_vehicle_schemas]
+
+            if unknown:
+                raise ValueError(f'electric_vehicles names not in the schema electric_vehicles_def: {unknown}.')
+
+            return set(selection)
+
+        if all(isinstance(ev, (int, np.integer)) and not isinstance(ev, bool) for ev in selection):
+            invalid = [ev for ev in selection if not -len(names) <= int(ev) < len(names)]
+
+            if invalid:
+                raise ValueError(
+                    f'electric_vehicles indices out of range for {len(names)} schema electric vehicles: {invalid}.'
+                )
+
+            return {names[int(ev)] for ev in selection}
+
+        raise ValueError(
+            'Unknown electric_vehicles type. Allowed types are citylearn.electric_vehicle.ElectricVehicle, int and str, '
+            'not mixed.'
+        )
+
+    @staticmethod
+    def _validate_unique_charger_ids(buildings: List[Building]) -> None:
+        """Reject a charger id that two buildings declare (#402).
+
+        A charger id names the charger's observations and actions, the EV sessions it holds, its
+        export files and its raw entity-map key, so it must be unique across the schema. Chargers
+        cloned by topology events get their own ids (#394). Deferrable appliance names are scoped
+        to their building (entity id ``Building/appliance``) and may repeat; EV names are the keys
+        of ``electric_vehicles_def`` and are unique by construction.
+        """
+
+        owners: Dict[str, str] = {}
+
+        for building in buildings:
+            for charger in getattr(building, 'electric_vehicle_chargers', None) or []:
+                charger_id = str(charger.charger_id)
+
+                if charger_id in owners:
+                    owner = owners[charger_id]
+                    where = f'twice by {owner}' if owner == building.name else f'by both {owner} and {building.name}'
+                    raise ValueError(
+                        f"Charger id '{charger_id}' is declared {where}. "
+                        'Charger ids must be unique across the schema: they name the charger observations, '
+                        'actions, EV sessions and export files. Rename one of them, e.g. '
+                        f"'{charger_id}' -> '{charger_id}_{building.name}'."
+                    )
+
+                owners[charger_id] = building.name
+
     def _validate_static_action_asset_consistency(self, buildings: List[Building]) -> None:
         inconsistent: List[str] = []
 
@@ -1116,10 +1443,21 @@ class CityLearnLoadingService:
         self,
         schema: Mapping[str, Any],
         expected_rows: int,
-    ) -> Dict[str, Tuple[int, int]]:
-        windows: Dict[str, Tuple[int, int]] = {}
+    ) -> Dict[str, MemberWindow]:
+        """Active window of each member, in global dataset time steps.
+
+        A window `(start, end)` holds the global time step of the member's first activation, from the
+        `include` flag (0) or its first `add_member` event, and the end of that activation clipped to the
+        simulation end, from its first later `remove_member` event. Topology-event time steps are global
+        dataset rows, so the windows are global as well; `_read_member_timeseries` places them in the
+        simulation window. Members that join again after leaving are recorded in
+        `_dynamic_rejoining_members`.
+        """
+
+        windows: Dict[str, MemberWindow] = {}
         events = self._collect_topology_events(schema)
         buildings = schema.get('buildings', {}) if isinstance(schema, Mapping) else {}
+        simulation_end = int(schema['simulation_start_time_step']) + int(expected_rows)
 
         for member_id, member_schema in buildings.items():
             include = parse_bool(
@@ -1127,46 +1465,44 @@ class CityLearnLoadingService:
                 default=True,
                 path=f'buildings.{member_id}.include',
             )
-            start = 0 if include else None
-            end = int(expected_rows)
-
-            if start is None:
-                for event in events:
-                    if str(event.get('operation', '')).strip().lower() != 'add_member':
-                        continue
-                    if event.get('target_member_id') != member_id:
-                        continue
-                    start = int(event.get('time_step', 0))
-                    break
-
-            if start is None:
-                continue
+            active = bool(include)
+            activations = [0] if active else []
+            first_end = None
 
             for event in events:
-                if str(event.get('operation', '')).strip().lower() != 'remove_member':
-                    continue
                 if event.get('target_member_id') != member_id:
                     continue
-                candidate = int(event.get('time_step', 0))
-                if candidate >= start:
-                    end = min(end, candidate)
-                    break
+                operation = str(event.get('operation', '')).strip().lower()
+                time_step = int(event.get('time_step', 0))
 
-            start = max(0, min(int(start), int(expected_rows)))
-            end = max(start, min(int(end), int(expected_rows)))
+                if operation == 'add_member' and not active:
+                    active = True
+                    activations.append(time_step)
+                elif operation == 'remove_member' and active:
+                    active = False
+                    if first_end is None:
+                        first_end = time_step
 
-            if end > start:
-                windows[str(member_id)] = (start, end)
+            if len(activations) == 0:
+                continue
+
+            rejoins = len(activations) > 1
+            if rejoins:
+                self._dynamic_rejoining_members.add(str(member_id))
+
+            start = max(0, int(activations[0]))
+            end = simulation_end if first_end is None else min(int(first_end), simulation_end)
+            windows[str(member_id)] = MemberWindow(start, max(start, end), rejoins)
 
         return windows
 
     def _build_dynamic_charger_windows(
         self,
         schema: Mapping[str, Any],
-        member_windows: Mapping[str, Tuple[int, int]],
+        member_windows: Mapping[str, MemberWindow],
         expected_rows: int,
-    ) -> Dict[Tuple[str, str], Tuple[int, int]]:
-        windows: Dict[Tuple[str, str], Tuple[int, int]] = {}
+    ) -> Dict[Tuple[str, str], MemberWindow]:
+        windows: Dict[Tuple[str, str], MemberWindow] = {}
         events = self._collect_topology_events(schema)
         buildings = schema.get('buildings', {}) if isinstance(schema, Mapping) else {}
 
@@ -1175,7 +1511,7 @@ class CityLearnLoadingService:
             if member_window is None:
                 continue
 
-            base_start, base_end = member_window
+            base_start, base_end, rejoins = member_window
             chargers = (member_schema or {}).get('chargers', {}) or {}
 
             for charger_id in chargers.keys():
@@ -1195,67 +1531,264 @@ class CityLearnLoadingService:
                         end = min(end, candidate)
                         break
 
-                start = max(0, min(start, int(expected_rows)))
-                end = max(start, min(end, int(expected_rows)))
-                if end > start:
-                    windows[(str(member_id), str(charger_id))] = (start, end)
+                windows[(str(member_id), str(charger_id))] = MemberWindow(start, max(start, end), rejoins)
 
         return windows
 
-    def _align_dynamic_timeseries_dataframe(
+    def _read_member_timeseries(
         self,
-        dataframe: pd.DataFrame,
+        schema: Mapping[str, Any],
+        filepath: Union[str, os.PathLike],
         *,
         expected_rows: int,
-        window: Optional[Tuple[int, int]],
+        window: Optional[MemberWindow],
         source_label: str,
+        csv_dtypes: Optional[Mapping[str, Any]] = None,
     ) -> pd.DataFrame:
+        """Read a member time series and align it with the simulation window.
+
+        Outside dynamic topology, or for a source without a member window, this is the plain
+        simulation-window read. In dynamic topology a member source is either:
+
+        - a full-horizon file, with one row per dataset time step (as many rows as the dataset); or
+        - a member-window file, shorter than the dataset, whose first row is the member's first
+          activation, the time step of its `add_member` event.
+
+        A full-horizon file is sliced to the simulation window like any other file. A member-window
+        file is read from the row that corresponds to the later of the activation and the simulation
+        start, and placed at that offset of the simulation window; its values are carried backwards
+        before the activation and forwards after the member leaves, where the member is inactive. A
+        member that joins again after leaving needs a full-horizon file, because a member-window file
+        only covers its first activation.
+        """
+
         if not self._dynamic_mode or window is None:
-            return dataframe
+            # In dynamic topology a member that is never active, such as a template for add_asset or
+            # add_member events, may have a shorter file; load() checks the window against the dataset.
+            return self._read_simulation_dataframe(
+                schema, filepath, csv_dtypes=csv_dtypes, require_window=not self._dynamic_mode,
+            )
 
         expected_rows = int(expected_rows)
-        if expected_rows <= 0:
-            return dataframe
+        simulation_start = int(schema['simulation_start_time_step'])
+        join, end, rejoins = window
+        join, end = int(join), int(end)
 
-        row_count = len(dataframe)
+        if not self._is_member_window_file(schema, filepath, window):
+            # A member that leaves may have a file that ends early; the dataset length is checked in load().
+            dataframe = self._read_simulation_dataframe(
+                schema, filepath, csv_dtypes=csv_dtypes, require_window=False,
+            )
 
-        if row_count == expected_rows:
-            index = dataframe.index
-            if (
-                isinstance(index, pd.RangeIndex)
-                and int(index.start) == 0
-                and int(index.stop) == expected_rows
-                and int(index.step) == 1
-            ):
+            if len(dataframe) >= expected_rows:
+                dataframe = dataframe.iloc[:expected_rows]
+                index = dataframe.index
+                if not (
+                    isinstance(index, pd.RangeIndex)
+                    and int(index.start) == 0
+                    and int(index.step) == 1
+                ):
+                    dataframe = dataframe.reset_index(drop=True)
+
                 return dataframe
 
-            return dataframe.reset_index(drop=True)
+            if len(dataframe) == 0:
+                raise ValueError(
+                    f'{source_label} has no rows in the simulation window in dynamic mode. '
+                    f'Provide a full-horizon file or one that starts at the member\'s add_member time step.'
+                )
 
-        df = dataframe.iloc[:expected_rows].copy() if row_count > expected_rows else dataframe.copy()
+            # A file that starts at row 0 but ends early, such as one for a member that leaves.
+            return self._place_member_rows(dataframe, expected_rows=expected_rows, local_start=0)
 
-        start, end = window
-        start = max(0, min(int(start), expected_rows))
-        end = max(start, min(int(end), expected_rows))
-        active_rows = end - start
-
-        row_count = len(df)
-
-        if active_rows <= 0:
+        if rejoins:
             raise ValueError(
-                f'{source_label} has no active window in dynamic mode. '
-                f'Provide full-horizon data ({expected_rows} rows) for this source.'
+                f'{source_label} is shorter than the dataset, so it is read as starting at the member\'s '
+                f'add_member time step ({join}), but the member joins again after leaving. Provide a '
+                'full-horizon file, with one row per dataset time step, for a member that rejoins.'
             )
 
-        if row_count <= 0:
+        first = max(join, simulation_start)
+        last = min(end, simulation_start + expected_rows)
+
+        if last <= first:
+            # The member is never active in this simulation window. Its values are only read for
+            # sizing and space estimation, so the nearest row of its file stands in for every step.
+            row = 0 if first == join else max(0, self._timeseries_row_count(filepath) - 1)
+            dataframe = self._read_timeseries_dataframe(
+                filepath, start_time_step=row, end_time_step=row, csv_dtypes=csv_dtypes,
+            )
+            if len(dataframe) == 0:
+                raise ValueError(f'{source_label} has 0 rows in dynamic mode.')
+
+            return self._place_member_rows(dataframe, expected_rows=expected_rows, local_start=0)
+
+        file_start = first - join
+        rows = last - first
+        dataframe = self._read_timeseries_dataframe(
+            filepath,
+            start_time_step=file_start,
+            end_time_step=file_start + rows - 1,
+            csv_dtypes=csv_dtypes,
+        )
+
+        if len(dataframe) == 0:
             raise ValueError(
-                f'{source_label} has 0 rows in dynamic mode. '
-                f'Provide at least 1 row or a full-horizon file ({expected_rows} rows).'
+                f'{source_label} has {self._timeseries_row_count(filepath)} rows. It is shorter than the '
+                f'dataset, so its first row is the add_member time step ({join}), but it has no row for the '
+                f'first active step {first} of this simulation window. Provide a full-horizon file.'
             )
 
-        aligned = pd.DataFrame(index=np.arange(expected_rows), columns=df.columns)
-        window_rows = min(active_rows, row_count)
-        aligned.iloc[start:start + window_rows, :] = df.iloc[:window_rows].to_numpy()
+        if len(dataframe) < rows:
+            # As in CityLearn 3.6.0 the last row is carried forward, but no longer silently.
+            warnings.warn(
+                f'{source_label} has {self._timeseries_row_count(filepath)} rows. It is shorter than the '
+                f'dataset, so its first row is the add_member time step ({join}), and it ends before the '
+                f'member\'s active steps {first} to {last - 1} of this simulation window: its last row is '
+                'repeated for the remaining steps. Provide the missing rows or a full-horizon file.',
+                UserWarning,
+                stacklevel=2,
+            )
+
+        return self._place_member_rows(
+            dataframe, expected_rows=expected_rows, local_start=first - simulation_start,
+        )
+
+    def _is_member_window_file(
+        self,
+        schema: Mapping[str, Any],
+        filepath: Union[str, os.PathLike],
+        window: Optional[MemberWindow],
+    ) -> bool:
+        """True if a dynamic member source starts at the member's activation instead of dataset row 0."""
+
+        return (
+            self._dynamic_mode
+            and window is not None
+            and int(window[0]) > 0
+            and self._timeseries_row_count(filepath) < self._dataset_row_count(schema)
+        )
+
+    @staticmethod
+    def _place_member_rows(dataframe: pd.DataFrame, *, expected_rows: int, local_start: int) -> pd.DataFrame:
+        """Place `dataframe` at `local_start` of a frame of `expected_rows`, carrying values to the edges."""
+
+        local_start = max(0, min(int(local_start), int(expected_rows)))
+        rows = min(len(dataframe), int(expected_rows) - local_start)
+        aligned = pd.DataFrame(index=np.arange(expected_rows), columns=dataframe.columns)
+        aligned.iloc[local_start:local_start + rows, :] = dataframe.iloc[:rows].to_numpy()
         for column in aligned.columns:
             with pd.option_context('future.no_silent_downcasting', True):
                 aligned[column] = aligned[column].ffill().bfill()
         return aligned.reset_index(drop=True)
+
+    def _charger_soc_units(self, filepath: Union[str, os.PathLike]) -> Dict[str, str]:
+        """SOC unit of each SOC column of a charger file, decided from all its rows, cached by path."""
+
+        from citylearn.data import ChargerSimulation
+
+        key = os.path.abspath(str(filepath))
+
+        if key not in self._charger_soc_unit_cache:
+            columns = ChargerSimulation._SOC_COLUMNS
+
+            if self._file_format(filepath) == 'parquet':
+                import pyarrow.parquet as pq
+
+                names = set(pq.ParquetFile(filepath).schema_arrow.names)
+                dataframe = pq.read_table(filepath, columns=[c for c in columns if c in names]).to_pandas()
+            else:
+                dataframe = pd.read_csv(filepath, usecols=lambda c: c in columns)
+
+            units = {
+                c: ChargerSimulation._soc_series_unit(dataframe[c].to_numpy()) for c in columns if c in dataframe.columns
+            }
+
+            for column, unit in units.items():
+                if unit != 'percent':
+                    continue
+
+                fractions = ChargerSimulation._soc_fraction_values_in_percent(dataframe[column].to_numpy())
+
+                if fractions.size > 0:
+                    warnings.warn(
+                        f"Column {column!r} of {filepath} is read as percent because it has values above 1, "
+                        f"but {fractions.size} of its values lie between 0 and 1 (e.g. {fractions[0]:g}), "
+                        f"which become {fractions[0] / 100.0:g}. If the column holds fractions, fix the values "
+                        "above 1 or set the charger's soc_unit to 'fraction'.",
+                        UserWarning,
+                        stacklevel=2,
+                    )
+
+            self._charger_soc_unit_cache[key] = units
+
+        return self._charger_soc_unit_cache[key]
+
+    def _timeseries_row_count(self, filepath: Union[str, os.PathLike]) -> int:
+        """Number of data rows in a CSV or Parquet time series file, cached by path."""
+
+        key = os.path.abspath(str(filepath))
+
+        if key not in self._timeseries_row_counts:
+            if self._file_format(filepath) == 'parquet':
+                import pyarrow.parquet as pq
+
+                count = int(pq.ParquetFile(filepath).metadata.num_rows)
+
+            else:
+                count = 0
+                last = b''
+
+                with open(filepath, 'rb') as f:
+                    for chunk in iter(lambda: f.read(1 << 20), b''):
+                        count += chunk.count(b'\n')
+                        last = chunk
+
+                # Count a last line without a trailing newline, then drop the header.
+                if last and not last.endswith(b'\n'):
+                    count += 1
+
+                count = max(0, count - 1)
+
+            self._timeseries_row_counts[key] = count
+
+        return self._timeseries_row_counts[key]
+
+    def _validate_dynamic_simulation_window(self, schema: Mapping[str, Any]):
+        """Reject a dynamic-topology simulation window that ends after the dataset.
+
+        Member files may end early in dynamic topology, so the window is checked against the
+        dataset length (the longest building energy simulation file) instead of each file.
+        """
+
+        padding = bool(parse_bool(
+            schema.get('terminal_observation_padding', False),
+            default=False,
+            path='terminal_observation_padding',
+        ))
+        rows = self._dataset_row_count(schema)
+        start = int(schema['simulation_start_time_step'])
+        end = int(schema['simulation_end_time_step'])
+
+        if start > rows - 1 or end > (rows if padding else rows - 1):
+            raise self._window_past_data_error(
+                schema, rows, 'the dataset (longest building energy_simulation file)', padding=padding,
+            )
+
+    def _dataset_row_count(self, schema: Mapping[str, Any]) -> int:
+        """Number of dataset time steps: the longest building energy simulation file of the schema."""
+
+        if self._dynamic_dataset_rows is None:
+            counts = []
+
+            for member_schema in (schema.get('buildings', {}) or {}).values():
+                filename = (member_schema or {}).get('energy_simulation')
+                if not filename:
+                    continue
+                filepath = os.path.join(schema['root_directory'], filename)
+                if os.path.isfile(filepath):
+                    counts.append(self._timeseries_row_count(filepath))
+
+            self._dynamic_dataset_rows = max(counts) if counts else int(schema['simulation_end_time_step']) + 1
+
+        return self._dynamic_dataset_rows

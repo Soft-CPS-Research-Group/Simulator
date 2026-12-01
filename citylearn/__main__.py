@@ -18,11 +18,15 @@ from typing import Any, List, Mapping, Tuple, Union
 import uuid
 from citylearn.agents.base import Agent as CityLearnAgent
 from citylearn.citylearn import CityLearnEnv
+from citylearn.internal.histories import default_history
 from citylearn.data import DataSet, get_settings
 from citylearn.__init__ import __version__
 from citylearn.utilities import FileHandler
+import numpy as np
 import pandas as pd
 import simplejson as json
+
+LOGGER = logging.getLogger(__name__)
 
 try:
     from stable_baselines3.common.base_class import BaseAlgorithm as StableBaselines3Agent
@@ -32,10 +36,12 @@ except (ImportError, ModuleNotFoundError):
 
 def run_work_order(work_order_filepath, max_workers=None, start_index=None, end_index=None, virtual_environment_path=None, windows_system=None):
     work_order_filepath = Path(work_order_filepath)
+    windows_system = os.name == 'nt' if windows_system is None else windows_system
     
     if virtual_environment_path is not None:    
         if windows_system:
-            virtual_environment_command = f'"{os.path.join(virtual_environment_path, "Scripts", "Activate.ps1")}"'
+            # subprocess.run(..., shell=True) runs the commands in cmd.exe, which cannot run Activate.ps1.
+            virtual_environment_command = f'call "{os.path.join(virtual_environment_path, "Scripts", "activate.bat")}"'
         
         else:
             virtual_environment_command = f'source "{os.path.join(virtual_environment_path, "bin", "activate")}"'
@@ -56,23 +62,74 @@ def run_work_order(work_order_filepath, max_workers=None, start_index=None, end_
     args = [f'{virtual_environment_command} && {a}' for a in args]
     max_workers = cpu_count() if max_workers is None else max_workers
     
+    failures = []
+
     with concurrent.futures.ProcessPoolExecutor(max_workers=max_workers) as executor:
-        logging.debug(f'Will use {max_workers} workers for job.')
-        logging.debug(f'Pooling {len(args)} jobs to run in parallel...')
-        results = [executor.submit(subprocess.run,**{'args':a, 'shell':True}) for a in args]
-            
-        for future in concurrent.futures.as_completed(results):
+        LOGGER.debug(f'Will use {max_workers} workers for job.')
+        LOGGER.debug(f'Pooling {len(args)} jobs to run in parallel...')
+        futures = {executor.submit(subprocess.run, **{'args': a, 'shell': True}): a for a in args}
+
+        for future in concurrent.futures.as_completed(futures):
+            command = futures[future]
+
             try:
-                logging.debug(future.result())
-            
+                result = future.result()
+
             except Exception as e:
-                logging.debug(e)
+                LOGGER.error(f'Job failed to run: {command!r}: {e}')
+                failures.append(command)
+                continue
+
+            LOGGER.debug(result)
+            returncode = getattr(result, 'returncode', 0)
+
+            if returncode != 0:
+                LOGGER.error(f'Job exited with code {returncode}: {command!r}')
+                failures.append(command)
+
+    if failures:
+        LOGGER.error(f'{len(failures)} of {len(args)} jobs failed.')
+
+    # A failed job makes the whole work order fail, so batch runs and CI notice it.
+    return 1 if failures else 0
+
+def _list_dataset_names() -> List[str]:
+    # Resolved when the command runs, not while the parser is built, so other commands
+    # (and --help) neither read the dataset cache nor call the GitHub API.
+    return DataSet().get_dataset_names()
+
+
+def _exit_code(result: Any) -> int:
+    """Print list results to stdout, one item per line, and return the process exit code.
+
+    ``sys.exit(main())`` used to receive the list itself, which Python prints to stderr with exit status 1.
+    """
+
+    if isinstance(result, (list, tuple)):
+        for item in result:
+            print(item)
+
+        return 0
+
+    if isinstance(result, (bool, np.bool_)):
+        return 0
+
+    if isinstance(result, (int, np.integer)):
+        return int(result)
+
+    return 0
+
 
 class Simulator:
     def __init__(self, schema: str, agent_name: str = None, env_kwargs: Mapping[str, Any] = None, agent_kwargs: Mapping[str, Any] = None, wrappers: List[str] = None,
      time_series_variables: List[str] = None, simulation_id: str = None, output_directory: Union[Path, str] = None, agent_filepath: Union[Path, str] = None,
-     random_seed: int = None, offline: bool = None, overwrite: bool = None
+     random_seed: int = None, offline: bool = None, overwrite: bool = None, record_host: bool = None,
+     business_as_usual: bool = None
     ) -> None:
+        # The evaluate_v2() table includes the business-as-usual comparison unless it is turned off, as in Python.
+        self.business_as_usual = True if business_as_usual is None else bool(business_as_usual)
+        # The machine and user names are personal data in shared results, so they are recorded only on request.
+        self.record_host = False if record_host is None else bool(record_host)
         self.schema = schema
         self.agent_name = agent_name
         self.env_kwargs = env_kwargs
@@ -83,8 +140,9 @@ class Simulator:
         self.time_series_variables = time_series_variables
         self.simulation_id = simulation_id
         self.overwrite = overwrite
-        self.output_directory = output_directory
+        # Set before the output directory, which refuses to delete a directory that holds the agent to load.
         self.agent_filepath = agent_filepath
+        self.output_directory = output_directory
         self.__reset()
 
     @property
@@ -169,6 +227,15 @@ class Simulator:
             if value is None else value
         
         if os.path.isdir(self.__output_directory) and self.overwrite:
+            agent_filepath = getattr(self, '_Simulator__agent_filepath', None)
+
+            if agent_filepath is not None and Path(os.path.abspath(self.__output_directory)) in Path(os.path.abspath(agent_filepath)).parents:
+                raise ValueError(
+                    f'The output directory {self.__output_directory} holds the agent to load, {agent_filepath}, '
+                    'and would be deleted before loading it. Write to another directory with -d, or keep the '
+                    'existing output with -p.'
+                )
+
             shutil.rmtree(self.__output_directory)
         
         else:
@@ -208,37 +275,78 @@ class Simulator:
     def overwrite(self, value: bool):
         self.__overwrite = True if value is None else value
 
-    def __get_evaluation_summary(self):        
+    def __get_evaluation_summary(self, *, stream_rewards: bool = False):
+        unwrapped = self.env.unwrapped
+        rewards_history = default_history(unwrapped, 'rewards')
+        episode_rewards = (
+            rewards_history.rows()
+            if stream_rewards and rewards_history is not None
+            else unwrapped.rewards
+        )
+
         return {
             'evaluation_episode_time_steps': [
-                self.env.unwrapped.episode_tracker.episode_start_time_step, 
-                self.env.unwrapped.episode_tracker.episode_end_time_step
+                unwrapped.episode_tracker.episode_start_time_step, 
+                unwrapped.episode_tracker.episode_end_time_step
             ],
             'evaluation_start_timestamp': self.__evaluation_start_timestamp,
             'evaluation_end_timestamp': self.__evaluation_end_timestamp,
-            'evaluation': self.env.unwrapped.evaluate().pivot(index='name', columns='cost_function', values='value').to_dict('index'),
-            'episode_reward_summary': self.env.unwrapped.episode_rewards[-1],
-            'episode_rewards': self.env.unwrapped.rewards,
+            'evaluation': unwrapped.evaluate().pivot(index='name', columns='cost_function', values='value').to_dict('index'),
+            'episode_reward_summary': unwrapped.episode_rewards[-1],
+            'episode_rewards': episode_rewards,
             'time_series': self.__get_time_series().to_dict('list'),
             'actions': self.__actions_list,
         }
 
+    def __write_evaluation(self):
+        # The JSON keeps its format, with the legacy evaluate() table under 'evaluation', for existing parsers.
+        filepath = os.path.join(self.output_directory, f'{self.simulation_id}-evaluation.json')
+        FileHandler.write_json(
+            filepath,
+            self.__get_evaluation_summary(stream_rewards=True),
+            iterable_as_array=True,
+        )
+        print(f'Wrote the evaluation to {filepath}')
+
+        # The evaluate_v2() table, the one the KPI reference and the scorecard use: one row per KPI and scope,
+        # with the community market and business-as-usual rows when the scenario has them.
+        try:
+            kpis = self.env.unwrapped.evaluate_v2(include_business_as_usual=self.business_as_usual)
+
+        except ValueError as error:
+            if not self.business_as_usual:
+                raise
+
+            raise ValueError(
+                f'{error} The evaluate_v2() table compares the run with a business-as-usual rollout rebuilt from the '
+                'schema and -ke; pass --no_business_as_usual to write the table without it.'
+            ) from error
+
+        filepath = os.path.join(self.output_directory, f'{self.simulation_id}-evaluation_v2.csv')
+        kpis.to_csv(filepath, index=False)
+        print(f'Wrote the evaluate_v2() KPIs to {filepath}')
+
     def __get_time_series(self) -> pd.DataFrame:
         data_list = []
-        executed_steps = self.env.unwrapped.time_step
 
         for b in self.env.unwrapped.buildings:
+            # Building results hold one value per executed time step. Data and storage SOC series also
+            # hold the terminal time step, which is observed but not executed.
+            time_steps = len(b.net_electricity_consumption)
             data = {}
 
             for variable in self.time_series_variables:
                 value = b
-                for component in variable.split('.'):
-                    value = getattr(value, component)
-                # Input/state arrays may include the terminal observation;
-                # energy histories contain only executed intervals.
-                data[variable.replace('.', '_')] = pd.Series(value).iloc[:executed_steps]
-            
-            data = pd.DataFrame(data, index=range(executed_steps))
+
+                for name in variable.split('.'):
+                    value = getattr(value, name, None)
+
+                    if value is None:
+                        break
+
+                data[variable.replace('.', '_')] = value[:time_steps] if np.ndim(value) > 0 else value
+
+            data = pd.DataFrame(data, index=range(time_steps))
             data.insert(0, 'time_step', data.index)
             data.insert(1, 'building_name', b.name)
             data_list.append(data)
@@ -246,9 +354,10 @@ class Simulator:
         return pd.concat(data_list, ignore_index=True)
 
     def __get_training_summary(self):
+        host = {'hostname': socket.gethostname(), 'username': getpass.getuser()} if self.record_host else {}
+
         return {
-            'hostname': socket.gethostname(),
-            'username': getpass.getuser(),
+            **host,
             'simulation_id': self.simulation_id,
             'agent': self.agent.__class__.__name__,
             'agent_kwargs': self.agent_kwargs,
@@ -266,19 +375,21 @@ class Simulator:
         actions_list = []
         self.__evaluation_start_timestamp = datetime.datetime.now(datetime.timezone.utc)
         
-        while not self.env.terminated:
+        # Gymnasium 1.x wrappers no longer forward attributes, so read the episode state from the base environment.
+        while not self.env.unwrapped.terminated:
             if isinstance(self.agent, CityLearnAgent):
                 actions = self.agent.predict(observations, deterministic=True)
-                actions_list.append(self.env.unwrapped._parse_actions(actions))
-            
+
             elif StableBaselines3Agent is not None and isinstance(self.agent, StableBaselines3Agent):
                 actions, _ = self.agent.predict(observations, deterministic=True)
-                actions_list.append(self.env.unwrapped._parse_actions([actions]))
 
             else:
                 raise Exception(f'Unknown agent type: {type(self.agent)}')
 
             observations, _, _, _, _ = self.env.step(actions)
+            # Record the actions the environment applied, after the action wrappers of `-w`, not the agent's raw
+            # output (bin indices or normalised values with a discrete or normalised action wrapper).
+            actions_list.append([dict(a) for a in self.env.unwrapped._last_parsed_actions])
 
         self.__evaluation_end_timestamp = datetime.datetime.now(datetime.timezone.utc)
         self.__actions_list = actions_list
@@ -298,7 +409,8 @@ class Simulator:
                 self.agent.learn(**kwargs)
 
             else:
-                kwargs = {**kwargs, 'total_timesteps': episodes*self.env.unwrapped.time_steps}
+                # An episode of `time_steps` rows has `time_steps - 1` control steps.
+                kwargs = {**kwargs, 'total_timesteps': episodes*(self.env.unwrapped.time_steps - 1)}
                 self.agent = self.agent.learn(**kwargs)
         finally:
             if hasattr(env, 'plan_final_episode_exports'):
@@ -314,14 +426,28 @@ class Simulator:
         else:
             filepath = os.path.join(self.output_directory, f'{self.simulation_id}-agent')
             self.agent.save(filepath)
+            filepath = f'{filepath}.zip'
+
+        return filepath
 
     def __set_agent(self) -> Union[CityLearnAgent, StableBaselines3Agent]:
         if self.agent_filepath is None:
-            agent = self.env.unwrapped.load_agent(
-                agent=self.agent_name, 
-                env=self.env,
-                **self.agent_kwargs,
-            )
+            try:
+                agent = self.env.unwrapped.load_agent(
+                    agent=self.agent_name,
+                    env=self.env,
+                    **self.agent_kwargs,
+                )
+
+            except TypeError as error:
+                if 'stable_baselines3' in str(self.agent_name) and "'policy'" in str(error):
+                    raise TypeError(
+                        f'{self.agent_name} needs a policy. Pass it with the agent arguments, for example '
+                        '-ka \'{"policy": "MlpPolicy"}\', and wrap the environment with '
+                        '-w citylearn.wrappers.NormalizedObservationWrapper citylearn.wrappers.StableBaselines3Wrapper.'
+                    ) from error
+
+                raise
 
         else:
             if str(self.agent_filepath).endswith('.pkl'):
@@ -331,9 +457,31 @@ class Simulator:
             else:
                 if StableBaselines3Agent is None:
                     raise ImportError('Loading this saved agent requires the optional stable_baselines3 package.')
-                agent = StableBaselines3Agent.load(self.agent_filepath, self.env)
+
+                # A saved Stable Baselines3 model is loaded with its own algorithm class: the abstract
+                # BaseAlgorithm cannot be instantiated, so -a must name the algorithm that saved the model.
+                agent_type = self.__import_agent_type()
+
+                if not (isinstance(agent_type, type) and 'stable_baselines3' in agent_type.__module__):
+                    raise ValueError(
+                        f'{self.agent_filepath} is not a .pkl CityLearn agent, so it is loaded as a Stable Baselines3 '
+                        f'model, and -a must name the algorithm that saved it, for example -a stable_baselines3.SAC '
+                        f'(got -a {self.agent_name}).'
+                    )
+
+                agent = agent_type.load(self.agent_filepath, env=self.env)
 
         return agent
+
+    def __import_agent_type(self) -> Any:
+        agent_module = '.'.join(str(self.agent_name).split('.')[0:-1])
+        agent_name = str(self.agent_name).split('.')[-1]
+
+        try:
+            return getattr(importlib.import_module(agent_module), agent_name)
+
+        except (ImportError, ValueError, AttributeError):
+            return None
     
     def __set_env(self) -> CityLearnEnv:
         env = CityLearnEnv(self.schema, **self.env_kwargs)
@@ -356,11 +504,11 @@ class Simulator:
         self.__actions_list = None
     
     @classmethod
-    def evaluate(cls, evaluation_episode_time_steps: Tuple[int, int] = None, **kwargs):
+    def evaluate(cls, evaluation_episode_time_steps: Union[Tuple[int, int], List[Tuple[int, int]]] = None, **kwargs):
         kwargs['env_kwargs'] = {} if kwargs.get('env_kwargs') is None else kwargs['env_kwargs']
 
         if evaluation_episode_time_steps is not None:
-            kwargs['env_kwargs']['episode_time_steps'] = [evaluation_episode_time_steps]
+            kwargs['env_kwargs']['episode_time_steps'] = cls.__episode_time_steps(evaluation_episode_time_steps)
         
         else:
             pass
@@ -368,37 +516,60 @@ class Simulator:
 
         simulator = cls(**kwargs)
         simulator.__evaluate()
-        filepath = os.path.join(simulator.output_directory, f'{simulator.simulation_id}-evaluation.json')
-        FileHandler.write_json(filepath, simulator.__get_evaluation_summary())
+        simulator.__write_evaluation()
 
     @classmethod
-    def train(cls, episodes: int = None, evaluate: bool = None, evaluation_episode_time_steps: Tuple[int, int] = None, save_agent: bool = None, **kwargs):
+    def train(cls, episodes: int = None, evaluate: bool = None, evaluation_episode_time_steps: Union[Tuple[int, int], List[Tuple[int, int]]] = None, save_agent: bool = None, **kwargs):
         simulator = cls(**kwargs)
         episodes = 1 if episodes is None else episodes
         simulator.__train(episodes)
         filepath = os.path.join(simulator.output_directory, f'{simulator.simulation_id}-train.json')
         FileHandler.write_json(filepath, simulator.__get_training_summary())
+        print(f'Wrote the training summary to {filepath}')
 
         if save_agent:
-            simulator.__save_agent()
+            print(f'Wrote the agent to {simulator.__save_agent()}')
 
         else:
             pass
 
         if evaluate:
-            evaluation_episode_time_steps = [[
-                simulator.env.unwrapped.episode_tracker.simulation_start_time_step, 
-                simulator.env.unwrapped.episode_tracker.simulation_end_time_step
-            ]] if evaluation_episode_time_steps is None else [evaluation_episode_time_steps]
-            kwargs['env_kwargs'] = {} if kwargs.get('env_kwargs') is None else kwargs['env_kwargs']
-            kwargs['overwrite'] = False
-            kwargs['output_directory'] = simulator.output_directory
-            kwargs['env_kwargs']['episode_time_steps'] = evaluation_episode_time_steps
-            kwargs['simulation_id'] = f'{simulator.simulation_id}'
-            simulator.evaluate(**kwargs)
+            # Evaluate the agent trained above, not a new agent built from the same arguments, on the first
+            # training episode window unless -te gives other windows.
+            simulator.env.unwrapped.episode_time_steps = (
+                [simulator.__training_window()] if evaluation_episode_time_steps is None
+                else cls.__episode_time_steps(evaluation_episode_time_steps)
+            )
+            simulator.__evaluate()
+            simulator.__write_evaluation()
 
         else:
             pass
+
+    def __training_window(self) -> List[int]:
+        """First episode window of the training configuration: the whole simulation window without episode splits."""
+
+        tracker = self.env.unwrapped.episode_tracker
+        start, end = int(tracker.simulation_start_time_step), int(tracker.simulation_end_time_step)
+        episode_time_steps = self.env.unwrapped.episode_time_steps
+
+        if episode_time_steps is None:
+            return [start, end]
+
+        if np.ndim(episode_time_steps) == 0:
+            return [start, min(start + int(episode_time_steps) - 1, end)]
+
+        first_start, first_end = episode_time_steps[0]
+
+        return [int(first_start), int(first_end)]
+
+    @staticmethod
+    def __episode_time_steps(evaluation_episode_time_steps) -> List[List[int]]:
+        # The CLI collects each `-te start end` pair in a list; the Python API also accepts one (start, end) pair.
+        if np.ndim(evaluation_episode_time_steps) == 1:
+            evaluation_episode_time_steps = [evaluation_episode_time_steps]
+
+        return [[int(start), int(end)] for start, end in evaluation_episode_time_steps]
 
     @staticmethod
     def get_default_time_series_variables():
@@ -440,7 +611,7 @@ def main():
         formatter_class=argparse.ArgumentDefaultsHelpFormatter, 
         help='Lists available dataset names that can be parsed as `schema` in `citylearn simulate schema`.'
     )
-    subparser_datasets.set_defaults(func=DataSet().get_dataset_names)
+    subparser_datasets.set_defaults(func=_list_dataset_names)
 
      # get default time series variables
     subparser_time_series_variables = subparsers.add_parser(
@@ -479,13 +650,19 @@ def main():
     subparser_simulate.add_argument('-d', '--output_directory', dest='output_directory', type=str, help=(
         'Directory to save all simulation output to.'))
     subparser_simulate.add_argument('-te', '--evaluation_episode_time_steps', dest='evaluation_episode_time_steps', type=int, nargs=2,
-        action='append', help=('Start and end time steps in data set to evaluate on otherwise, the agent is evaluated on entire dataset.'))
+        action='append', help=('Start and end time steps in data set to evaluate on. Without it, `evaluate` uses the '
+        'environment episode windows and `train --evaluate` the first training episode window.'))
     subparser_simulate.add_argument('-p', '--append', dest='overwrite', action='store_false', help=(
         'Add to output for existing simulation with `simulation_id` i.e. do not overwrite.'))
     subparser_simulate.add_argument('-rs', '--random_seed', dest='random_seed', type=int, help=(
         'Random seed used during environment and agent initialization.'))
     subparser_simulate.add_argument('--offline', dest='offline', action='store_true', help=(
         'Disable network access and require datasets/misc files to be available locally.'))
+    subparser_simulate.add_argument('--record_host', dest='record_host', action='store_true', help=(
+        'Record the machine host name and the user name in the training summary JSON.'))
+    subparser_simulate.add_argument('--no_business_as_usual', dest='business_as_usual', action='store_false', help=(
+        'Write the evaluate_v2() KPI table (`<simulation_id>-evaluation_v2.csv`) without the business-as-usual '
+        'rows, which need a second rollout of BusinessAsUsualAgent on the evaluation window.'))
     simulation_subparsers = subparser_simulate.add_subparsers(title='simulate subcommands', required=True, dest='subcommands')
 
     # -> train an agent
@@ -497,7 +674,8 @@ def main():
     subparser_train.add_argument('-e', '--episodes', dest='episodes', type=int, help='Number of training episodes/epochs.')
     subparser_train.add_argument('--save_agent', dest='save_agent', action='store_true', help='Whether to save agent to disk at the end of training.')
     subparser_train.add_argument('--evaluate', dest='evaluate', action='store_true', help=(
-        'Whether to run deterministic evaluation for one episode at the end of training.'))
+        'Whether to run deterministic evaluation for one episode at the end of training, on the first training '
+        'episode window unless `-te` gives evaluation windows.'))
     subparser_train.set_defaults(func=Simulator.train)
 
     # -> evaluate a trained agent
@@ -514,12 +692,14 @@ def main():
 
     if not sphinx:
         args = parser.parse_args()
+        # The CLI is an application, so it configures logging; the library itself only adds a NullHandler.
+        logging.basicConfig(level=logging.INFO)
         arg_spec = inspect.getfullargspec(args.func)
         kwargs = {key:value for (key, value) in args._get_kwargs() 
             if (key in arg_spec.args or (arg_spec.varkw is not None and key not in ['func','subcommands']))
         }
 
-        return args.func(**kwargs)
+        return _exit_code(args.func(**kwargs))
     
     else:
         return parser

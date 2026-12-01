@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set
 
@@ -135,6 +136,7 @@ class CityLearnTopologyService:
         self._ev_pool = {ev.name: ev for ev in electric_vehicles}
         self._ev_order = [ev.name for ev in electric_vehicles]
         self._events = self._parse_events()
+        self._validate_events()
         self._initial_member_pool = dict(self._member_pool)
         self._initial_member_order = list(self._member_order)
         self._initial_building_structures = {
@@ -237,6 +239,10 @@ class CityLearnTopologyService:
 
             building.observation_metadata = dict(snapshot.observation_metadata)
             building.action_metadata = dict(snapshot.action_metadata)
+
+        prune = getattr(getattr(self.env, 'reward_function', None), 'prune_dynamic_buildings', None)
+        if callable(prune):
+            prune()
 
     def apply_events_for_time_step(self, time_step: int) -> bool:
         """Apply schema events due at the current episode-local time step.
@@ -393,17 +399,11 @@ class CityLearnTopologyService:
 
         return instances
 
-    @staticmethod
-    def _history_lookup(history: Mapping[int, Any], time_step: int, default: Any):
-        if time_step in history:
-            return deepcopy(history[time_step])
-
-        valid = (k for k in history.keys() if k <= time_step)
-        latest = max(valid, default=None)
-        if latest is None:
-            return deepcopy(default)
-
-        return deepcopy(history[latest])
+    @classmethod
+    def _history_lookup(cls, history: Mapping[int, Any], time_step: int, default: Any):
+        value = cls._history_lookup_reference(history, time_step, default)
+        # Histories hold lists of ID strings and integers: copying a list is a deep copy.
+        return list(value) if isinstance(value, list) else value
 
     @staticmethod
     def _history_lookup_reference(history: Mapping[int, Any], time_step: int, default: Any):
@@ -470,9 +470,17 @@ class CityLearnTopologyService:
         env.buildings = active_buildings
 
         t = int(getattr(env, 'time_step', 0))
+        time_steps = int(getattr(env, 'time_steps', t + 1) or (t + 1))
+        # After the terminal transition the environment points at the terminal observation row, which
+        # is never executed. Buildings stay on the last executed interval, as the runtime leaves them,
+        # so an event at the terminal step does not add an unexecuted interval to their series.
+        terminal = 0 < t and t >= time_steps - 1
+        building_t = max(time_steps - 2, 0) if terminal else t
         for building in active_buildings:
             self._bind_building_runtime_context(building)
-            self._set_building_time_step(building, t)
+            self._set_building_time_step(building, building_t)
+            if terminal:
+                building._terminal_observation_time_step = t
 
         active_ev_ids = self._collect_active_ev_ids(active_buildings)
         previous_ev_ids = set(self._active_ev_ids)
@@ -525,18 +533,34 @@ class CityLearnTopologyService:
             appliance.time_step = time_step
 
     @staticmethod
-    def _initialize_storage_at_activation(building: Building):
-        """Apply the declared initial SoC at a mid-episode activation boundary."""
+    def _initialize_storage_at_activation(building: Building, thermal_storage: bool = False):
+        """Apply the declared initial SoC at a mid-episode activation boundary.
+
+        The electrical storage is always initialised. `thermal_storage` also initialises the cooling,
+        heating and DHW tanks, for a member that joins (or rejoins): `Building.reset` sets the initial
+        SoC at episode step 0 only, so its tanks would otherwise open with the empty SoC of the step
+        before its activation. An electrical storage added to an active member leaves its tanks as they are.
+        """
 
         storage = getattr(building, 'electrical_storage', None)
-        if storage is None or not hasattr(storage, 'force_set_soc'):
-            return
-        capacity = float(getattr(storage, 'capacity', 0.0) or 0.0)
-        nominal_power = float(getattr(storage, 'nominal_power', 0.0) or 0.0)
-        if capacity <= 0.0 or nominal_power <= 0.0:
-            return
-        initial_soc = float(getattr(storage, 'initial_soc', 0.0) or 0.0)
-        storage.force_set_soc(initial_soc)
+        if storage is not None and hasattr(storage, 'force_set_soc'):
+            capacity = float(getattr(storage, 'capacity', 0.0) or 0.0)
+            nominal_power = float(getattr(storage, 'nominal_power', 0.0) or 0.0)
+            if capacity > 0.0 and nominal_power > 0.0:
+                initial_soc = float(getattr(storage, 'initial_soc', 0.0) or 0.0)
+                storage.force_set_soc(initial_soc)
+
+        for attr_name in ('cooling_storage', 'heating_storage', 'dhw_storage') if thermal_storage else ():
+            tank = getattr(building, attr_name, None)
+            # At step 0 the reset state already holds the initial SoC.
+            if (
+                tank is None
+                or not hasattr(tank, 'initialize_at_activation')
+                or int(getattr(tank, 'time_step', 0) or 0) <= 0
+                or float(getattr(tank, 'capacity', 0.0) or 0.0) <= 0.0
+            ):
+                continue
+            tank.initialize_at_activation()
 
     def _bind_ev_runtime_context(self, ev: ElectricVehicle):
         env = self.env
@@ -559,6 +583,178 @@ class CityLearnTopologyService:
             appliance.episode_tracker = env.episode_tracker
             appliance.random_seed = env.random_seed
             appliance.time_step_ratio = building.time_step_ratio
+
+    @staticmethod
+    def _rekey_cloned_member_streams(building: Building, source_member_id: str, target_member_id: str):
+        """Give a member cloned from `source_member_id` its own random streams (#304).
+
+        The deep copy keeps the source's stream keys, ``('building', <source>, ...)``, on the building,
+        its occupant, devices and appliances, so the clone would draw exactly what its source draws.
+        Every key under the source prefix is moved to the target's. Keys of other owners, such as
+        ``('electric_vehicle', ...)``, and objects seeded on their own (empty key) are left alone, and
+        the walk does not enter other buildings or the environment.
+        """
+
+        from citylearn.base import Environment
+        from citylearn.building import Building as BuildingClass
+        from citylearn.citylearn import CityLearnEnv
+
+        source, target = ('building', source_member_id), ('building', target_member_id)
+        seen: Set[int] = set()
+        stack: List[Any] = [building]
+
+        while stack:
+            obj = stack.pop()
+
+            if id(obj) in seen:
+                continue
+
+            seen.add(id(obj))
+
+            if isinstance(obj, Environment):
+                if obj is not building and isinstance(obj, (BuildingClass, CityLearnEnv)):
+                    continue
+
+                key = obj.random_stream_key
+
+                if key[:2] == source:
+                    obj.random_stream_key = (*target, *key[2:])
+
+                stack.extend(vars(obj).values())
+
+            elif isinstance(obj, (list, tuple, set)):
+                stack.extend(obj)
+
+            elif isinstance(obj, dict):
+                stack.extend(obj.values())
+
+    #: Prefixes of the observation and action names that embed a charger id.
+    _CHARGER_NAME_PREFIXES = (
+        'electric_vehicle_charger_',
+        'connected_electric_vehicle_at_charger_',
+        'incoming_electric_vehicle_at_charger_',
+        'charging_phase_one_hot_',
+        'charger_',
+    )
+
+    @staticmethod
+    def cloned_charger_id(charger_id: str, source_member_id: str, target_member_id: str) -> str:
+        """Id a charger takes in a member cloned from `source_member_id`.
+
+        The source member's name in the id becomes the target's. Otherwise the identifier that ends the
+        member name (``1`` in ``Building_1``, ``001`` in ``Member_001``) is replaced by the target's at its
+        first standalone occurrence, so ``charger_1_1`` of ``Building_1`` becomes ``charger_2_1`` in
+        ``Building_2`` and ``CHG-M001-01`` of ``Member_001`` becomes ``CHG-M009-01`` in ``Member_009``.
+        When neither applies, or the id would not change, ``_<target member>`` is appended.
+        """
+
+        if source_member_id and source_member_id in charger_id:
+            renamed = charger_id.replace(source_member_id, target_member_id, 1)
+        else:
+            renamed = charger_id
+            source = re.search(r'[A-Za-z0-9]+$', source_member_id or '')
+            target = re.search(r'[A-Za-z0-9]+$', target_member_id or '')
+
+            if source is not None and target is not None:
+                token = source.group()
+                boundary = r'\d' if token.isdigit() else r'[A-Za-z0-9]'
+                renamed = re.sub(
+                    rf'(?<!{boundary}){re.escape(token)}(?!{boundary})', lambda _: target.group(), charger_id, count=1,
+                )
+
+        return renamed if renamed != charger_id else f'{charger_id}_{target_member_id}'
+
+    @classmethod
+    def cloned_charger_renames(
+        cls, charger_ids: Iterable[str], members: Iterable[Building], source_member_id: str, target_member_id: str,
+    ) -> Dict[str, str]:
+        """New id of each charger of a member cloned from `source_member_id`, keyed by its current id.
+
+        Each id becomes :py:meth:`cloned_charger_id`, with ``_2``, ``_3``... appended when another charger
+        of `members` already has it.
+        """
+
+        taken = {charger.charger_id for member in members for charger in member.electric_vehicle_chargers or []}
+        renames: Dict[str, str] = {}
+
+        for old in charger_ids:
+            new = cls.cloned_charger_id(old, source_member_id, target_member_id)
+            candidate, suffix = new, 2
+
+            while candidate in taken or candidate in renames.values():
+                candidate, suffix = f'{new}_{suffix}', suffix + 1
+
+            renames[old] = candidate
+
+        return renames
+
+    @classmethod
+    def renamed_charger_key(cls, key: str, renames: Dict[str, str]) -> str:
+        """Observation or action name `key` with the charger id it embeds renamed by `renames`."""
+
+        if key.startswith('electric_vehicle_storage_'):
+            charger_id = key[len('electric_vehicle_storage_'):]
+            return f'electric_vehicle_storage_{renames[charger_id]}' if charger_id in renames else key
+
+        # Longest ids first, so an id that starts another one is never matched in its place.
+        ordered = sorted(renames.items(), key=lambda item: len(item[0]), reverse=True)
+
+        for prefix in cls._CHARGER_NAME_PREFIXES:
+            if key.startswith(prefix):
+                for old, new in ordered:
+                    if key.startswith(f'{prefix}{old}_'):
+                        return f'{prefix}{new}{key[len(prefix) + len(old):]}'
+
+        return key
+
+    def _rename_cloned_member_chargers(self, building: Building, source_member_id: str, target_member_id: str):
+        """Give the chargers of a member cloned from `source_member_id` ids of their own.
+
+        The deep copy keeps the source's charger ids, so warnings, observation and action names and exports
+        named the clone's chargers after the source's. Each id becomes :py:meth:`cloned_charger_renames`,
+        and the names and phase assignments that embed it follow.
+        """
+
+        chargers = list(building.electric_vehicle_chargers or [])
+
+        if not chargers:
+            return
+
+        renames = self.cloned_charger_renames(
+            [charger.charger_id for charger in chargers], self._member_pool.values(), source_member_id,
+            target_member_id,
+        )
+
+        for charger in chargers:
+            charger.charger_id = renames[charger.charger_id]
+
+        def rename(key: str) -> str:
+            return self.renamed_charger_key(key, renames)
+
+        for attribute in ('observation_metadata', 'action_metadata'):
+            metadata = getattr(building, attribute, None)
+
+            if isinstance(metadata, dict):
+                setattr(building, attribute, {rename(key): value for key, value in metadata.items()})
+
+        phase_map = getattr(building, '_charger_phase_map', None)
+
+        if isinstance(phase_map, dict):
+            building._charger_phase_map = {renames.get(key, key): value for key, value in phase_map.items()}
+
+        for phase in getattr(building, '_phase_limits', None) or []:
+            if isinstance(phase, dict) and isinstance(phase.get('chargers'), list):
+                phase['chargers'] = [renames.get(charger_id, charger_id) for charger_id in phase['chargers']]
+
+        constraints = getattr(building, '_charging_constraints_config', None)
+
+        if isinstance(constraints, dict):
+            for phase in constraints.get('phases', None) or []:
+                if isinstance(phase, dict) and isinstance(phase.get('chargers'), list):
+                    phase['chargers'] = [renames.get(charger_id, charger_id) for charger_id in phase['chargers']]
+
+        # Rebuilds the lookup by id and the phase one-hot observations.
+        building._update_charger_lookup()
 
     def _collect_active_ev_ids(self, buildings: Iterable[Building]) -> Set[str]:
         active_ev_ids: Set[str] = set()
@@ -623,6 +819,8 @@ class CityLearnTopologyService:
 
             cloned = deepcopy(self._member_pool[source_member_id])
             cloned.name = target_member_id
+            self._rekey_cloned_member_streams(cloned, source_member_id, target_member_id)
+            self._rename_cloned_member_chargers(cloned, source_member_id, target_member_id)
             self._bind_building_runtime_context(cloned)
             self._member_pool[target_member_id] = cloned
             self._member_order.append(target_member_id)
@@ -637,7 +835,10 @@ class CityLearnTopologyService:
 
         building = self._member_pool[target_member_id]
         rejoining = self._member_lifecycle.get(target_member_id, {}).get('born_at') is not None
-        prefix, storage_prefix = self._capture_member_energy_prefix(building, time_step) if rejoining else ([], None)
+        had_chargers = bool(getattr(building, '_had_electric_vehicle_chargers', False)) if rejoining else False
+        prefix, storage_prefix, phase_prefix = (
+            self._capture_member_energy_prefix(building, time_step) if rejoining else ([], None, {})
+        )
         if rejoining:
             # Histories keep physical instances; resetting them would erase
             # pre-exit throughput and charger service as well as building totals.
@@ -646,12 +847,21 @@ class CityLearnTopologyService:
             building.electric_vehicle_chargers = [deepcopy(c) for c in building.electric_vehicle_chargers or []]
         self._bind_building_runtime_context(building)
         building.reset()
+        if had_chargers:
+            building._had_electric_vehicle_chargers = True
+        reward_function = getattr(self.env, 'reward_function', None)
+        if hasattr(reward_function, 'ensure_building'):
+            reward_function.ensure_building(target_member_id, source_name=event.source_member_id)
         for obj, key, values in prefix:
             current = getattr(obj, key)
             current[:len(values)] = values
-        building._archived_storage_electricity = storage_prefix
+        for phase_name, values in phase_prefix.items():
+            building._charging_phase_power_history_kw[phase_name][:len(values)] = values
+        building._archived_storage_electricity, building._archived_storage_energy_balance = (
+            storage_prefix if storage_prefix is not None else (None, None)
+        )
         self._set_building_time_step(building, time_step)
-        self._initialize_storage_at_activation(building)
+        self._initialize_storage_at_activation(building, thermal_storage=True)
         self._skip_expired_deferrable_requests(
             building,
             self._global_time_step(time_step),
@@ -666,14 +876,19 @@ class CityLearnTopologyService:
         if lifecycle.get('born_at') is None:
             lifecycle['born_at'] = int(time_step)
 
-        self._apply_building_overrides(building, event.overrides)
+        self._apply_building_overrides(building, event.overrides, event)
         self._refresh_building_after_mutation(building)
         self._topology_version += 1
         return True
 
     @staticmethod
     def _capture_member_energy_prefix(building, time_step):
-        """Preserve completed electrical/thermal flows, not recommissioned SoC."""
+        """Preserve completed electrical/thermal flows, not recommissioned SoC.
+
+        The charging-constraint and electrical-service histories (requested pressure, total and
+        per-phase power) are kept as well: the electrical-service KPIs read them over the member's
+        whole window, which a rejoin does not restart.
+        """
         objects = [building, building.cooling_device, building.heating_device,
                    building.dhw_device, building.non_shiftable_load_device,
                    building.cooling_storage, building.heating_storage, building.dhw_storage]
@@ -684,15 +899,22 @@ class CityLearnTopologyService:
                 continue
             seen.add(id(obj))
             for key, values in vars(obj).items():
-                is_flow = any(token in key for token in ('electricity_consumption', 'solar_generation',
+                is_flow = key in ('_charging_constraint_violation_history', '_charging_total_power_history_kw') or any(
+                    token in key for token in ('electricity_consumption', 'solar_generation',
                     'energy_balance', 'energy_from_', 'energy_to_', 'power_outage_signal', 'pv_curtailment'))
                 if is_flow and isinstance(values, np.ndarray) and values.ndim == 1:
                     prefixes.append((obj, key, values[:time_step].copy()))
-        storage_prefix = np.zeros(time_step, dtype=float)
-        values = building.electrical_storage_electricity_consumption
-        size = min(time_step, len(values))
-        storage_prefix[:size] = values[:size]
-        return prefixes, storage_prefix
+        phase_prefix = {
+            phase_name: values[:time_step].copy()
+            for phase_name, values in building._charging_phase_power_history_kw.items()
+        }
+        storage_prefix = building._electrical_storage_history_prefix(time_step)
+        return prefixes, storage_prefix, phase_prefix
+
+    def _archive_replaced_storage(self, building: Building, time_step: int) -> None:
+        # A removed or replaced battery keeps its history in the building's series, so the baselines without
+        # storage remove its dispatch before the event.
+        building._archive_electrical_storage_history(time_step)
 
     def _global_time_step(self, local_time_step: int) -> int:
         tracker = getattr(self.env, 'episode_tracker', None)
@@ -709,42 +931,6 @@ class CityLearnTopologyService:
         for appliance in building.deferrable_appliances or []:
             if hasattr(appliance, 'skip_cycles_before'):
                 appliance.skip_cycles_before(global_time_step)
-
-    @staticmethod
-    def _zero_action_kwargs(building: Building) -> Mapping[str, Any]:
-        active_actions = set(list(getattr(building, 'active_actions', []) or []))
-        kwargs: Dict[str, Any] = {}
-
-        if 'cooling_or_heating_device' in active_actions:
-            kwargs['cooling_or_heating_device_action'] = 0.0
-        if 'cooling_device' in active_actions:
-            kwargs['cooling_device_action'] = 0.0
-        if 'heating_device' in active_actions:
-            kwargs['heating_device_action'] = 0.0
-        if 'cooling_storage' in active_actions:
-            kwargs['cooling_storage_action'] = 0.0
-        if 'heating_storage' in active_actions:
-            kwargs['heating_storage_action'] = 0.0
-        if 'dhw_storage' in active_actions:
-            kwargs['dhw_storage_action'] = 0.0
-        if 'electrical_storage' in active_actions:
-            kwargs['electrical_storage_action'] = 0.0
-
-        ev_actions: Dict[str, float] = {}
-        deferrable_actions: Dict[str, float] = {}
-        for action_name in active_actions:
-            if action_name.startswith('electric_vehicle_storage_'):
-                charger_id = action_name.replace('electric_vehicle_storage_', '')
-                ev_actions[charger_id] = 0.0
-            elif action_name.startswith('deferrable_appliance_'):
-                deferrable_actions[action_name] = 0.0
-
-        if ev_actions:
-            kwargs['electric_vehicle_storage_actions'] = ev_actions
-        if deferrable_actions:
-            kwargs['deferrable_appliance_actions'] = deferrable_actions
-
-        return kwargs
 
     def _remove_member(self, event: TopologyEvent, time_step: int) -> bool:
         target_member_id = event.target_member_id
@@ -776,7 +962,7 @@ class CityLearnTopologyService:
         if asset_type == 'pv':
             source_building = self._resolve_source_building(event)
             building.pv = deepcopy(self._resolve_source_pv(source_building))
-            self._apply_object_overrides(building.pv, event.overrides)
+            self._apply_object_overrides(building.pv, event.overrides, event)
             self._bind_building_runtime_context(building)
             building.pv.reset()
             self._set_building_time_step(building, time_step)
@@ -787,8 +973,10 @@ class CityLearnTopologyService:
 
         if asset_type == 'electrical_storage':
             source_building = self._resolve_source_building(event)
+            # The replaced instance's history stays in the building's series (see _remove_asset).
+            self._archive_replaced_storage(building, time_step)
             building.electrical_storage = deepcopy(self._resolve_source_storage(source_building))
-            self._apply_object_overrides(building.electrical_storage, event.overrides)
+            self._apply_object_overrides(building.electrical_storage, event.overrides, event)
             self._bind_building_runtime_context(building)
             building.electrical_storage.reset()
             self._set_building_time_step(building, time_step)
@@ -846,7 +1034,10 @@ class CityLearnTopologyService:
             return True
 
         if asset_type == 'pv':
-            building.pv = PV(0.0, seconds_per_time_step=building.seconds_per_time_step, random_seed=PLACEHOLDER_DEVICE_RANDOM_SEED)
+            building.pv = PV(
+                0.0, seconds_per_time_step=building.seconds_per_time_step, random_seed=PLACEHOLDER_DEVICE_RANDOM_SEED,
+                random_stream_version=building.random_stream_version,
+            )
             self._bind_building_runtime_context(building)
             building.pv.reset()
             self._set_building_time_step(building, time_step)
@@ -856,8 +1047,13 @@ class CityLearnTopologyService:
             return True
 
         if asset_type == 'electrical_storage':
+            # The removed battery's consumption before `time_step` is part of the building's past net
+            # consumption: keep it in the building's series, as removed PV keeps its past production.
+            # Otherwise the baselines without storage would add back a dispatch that no longer appears.
+            self._archive_replaced_storage(building, time_step)
             building.electrical_storage = Battery(
                 0.0, 0.0, seconds_per_time_step=building.seconds_per_time_step, random_seed=PLACEHOLDER_DEVICE_RANDOM_SEED,
+                random_stream_version=building.random_stream_version,
             )
             self._bind_building_runtime_context(building)
             building.electrical_storage.reset()
@@ -882,7 +1078,7 @@ class CityLearnTopologyService:
         source_charger = self._resolve_source_charger(source_building, source_asset_id)
         cloned: Charger = deepcopy(source_charger)
         cloned.charger_id = target_asset_id
-        self._apply_object_overrides(cloned, event.overrides)
+        self._apply_object_overrides(cloned, event.overrides, event)
         cloned.episode_tracker = building.episode_tracker
         cloned.random_seed = building.random_seed
         cloned.time_step_ratio = building.time_step_ratio
@@ -922,7 +1118,7 @@ class CityLearnTopologyService:
         source_appliance = self._resolve_source_deferrable_appliance(source_building, source_asset_id)
         cloned: DeferrableAppliance = deepcopy(source_appliance)
         cloned.name = target_asset_id
-        self._apply_object_overrides(cloned, event.overrides)
+        self._apply_object_overrides(cloned, event.overrides, event)
         cloned.episode_tracker = building.episode_tracker
         cloned.random_seed = building.random_seed
         cloned.time_step_ratio = building.time_step_ratio
@@ -1034,11 +1230,22 @@ class CityLearnTopologyService:
             building._update_charger_lookup()
 
         if hasattr(building, '_initialize_charging_constraints'):
+            # Re-reading the limits must not erase the recorded steps: the electrical-service
+            # KPIs read these histories over the member's whole window.
+            violation_history = building._charging_constraint_violation_history
+            total_power_history = building._charging_total_power_history_kw
+            phase_power_history = building._charging_phase_power_history_kw
             building._initialize_charging_constraints(
                 getattr(building, '_charging_constraints_config', {}) or {},
                 electrical_service=getattr(building, '_electrical_service_config', {}) or {},
                 electrical_storage_phase_connection=getattr(building, '_electrical_storage_phase_connection', None),
             )
+            building._charging_constraint_violation_history = violation_history
+            building._charging_total_power_history_kw = total_power_history
+            building._charging_phase_power_history_kw = {
+                name: phase_power_history.get(name, values)
+                for name, values in building._charging_phase_power_history_kw.items()
+            }
 
         self._sync_dynamic_asset_metadata(building)
         building.observation_space = building.estimate_observation_space(include_all=False, normalize=False)
@@ -1109,7 +1316,7 @@ class CityLearnTopologyService:
             return
 
         for key in list(building.observation_metadata.keys()):
-            if key.startswith('deferrable_appliance_'):
+            if key.startswith('deferrable_appliance_') and key != 'deferrable_appliance_electricity_consumption':
                 building.observation_metadata[key] = False
 
         for key in list(building.action_metadata.keys()):
@@ -1126,6 +1333,7 @@ class CityLearnTopologyService:
                 key: parse_bool(value.get('active', False), default=False, path=f'observations.{key}.active')
                 for key, value in (schema.get('observations', {}) or {}).items()
                 if str(key).startswith('deferrable_appliance_')
+                and str(key) != 'deferrable_appliance_electricity_consumption'
             }
         action_enabled = self._is_schema_action_active('deferrable_appliance')
         global_action_inactive = self._is_action_inactive_for_building(building, 'deferrable_appliance')
@@ -1187,31 +1395,217 @@ class CityLearnTopologyService:
     def _is_action_inactive_for_building(self, building: Building, action_name: str) -> bool:
         return str(action_name) in self._declared_inactive_actions(building)
 
+    # Building override keys handled by the asset operations, not by setattr.
+    _STRUCTURAL_BUILDING_KEYS = frozenset({'name', 'chargers', 'deferrable_appliances', 'electrical_storage', 'pv'})
+
     @staticmethod
-    def _apply_object_overrides(obj: Any, overrides: Mapping[str, Any]):
+    def _apply_object_overrides(obj: Any, overrides: Mapping[str, Any], event: TopologyEvent = None):
         if not isinstance(overrides, Mapping):
             return
 
+        context = f" in topology event '{event.event_id}'" if event is not None else ''
         for key, value in overrides.items():
-            if hasattr(obj, key):
+            if not hasattr(obj, key):
+                raise ValueError(f"Unknown override '{key}' for {type(obj).__name__}{context}.")
+            if isinstance(obj, Battery) and key == 'efficiency':
+                # Assigning `efficiency` only appends to the efficiency history, which `reset()` truncates, and
+                # the simulation reads `power_efficiency_curve` (#425).
+                if getattr(obj, '_curve_reference_efficiency', None) is None and 'power_efficiency_curve' not in overrides:
+                    raise ValueError(
+                        f"Override efficiency={value!r} for {type(obj).__name__}{context} has no effect: the battery "
+                        "has a power_efficiency_curve from its schema, which sets its efficiency at every step. "
+                        "Override power_efficiency_curve instead."
+                    )
                 try:
-                    setattr(obj, key, value)
-                except Exception:
-                    continue
-
-    @staticmethod
-    def _apply_building_overrides(building: Building, overrides: Mapping[str, Any]):
-        if not isinstance(overrides, Mapping):
-            return
-
-        for key, value in overrides.items():
-            if key in {'name', 'chargers', 'deferrable_appliances', 'electrical_storage', 'pv'}:
+                    obj.set_rated_efficiency(value)
+                except Exception as error:
+                    raise ValueError(
+                        f"Invalid override {key}={value!r} for {type(obj).__name__}{context}: {error}"
+                    ) from error
                 continue
-            if hasattr(building, key):
-                try:
-                    setattr(building, key, value)
-                except Exception:
+            try:
+                setattr(obj, key, value)
+            except Exception as error:
+                raise ValueError(
+                    f"Invalid override {key}={value!r} for {type(obj).__name__}{context}: {error}"
+                ) from error
+
+    @classmethod
+    def _apply_building_overrides(cls, building: Building, overrides: Mapping[str, Any], event: TopologyEvent = None):
+        if not isinstance(overrides, Mapping):
+            return
+
+        cls._apply_object_overrides(
+            building,
+            {key: value for key, value in overrides.items() if key not in cls._STRUCTURAL_BUILDING_KEYS},
+            event,
+        )
+
+    def _validate_events(self):
+        """Check every event that can fire in the simulation at construction instead of when it fires (#461).
+
+        The events are replayed in order on the loaded members: member ids must name a loaded member (or one
+        an earlier ``add_member`` cloned), asset events must target an active member, a removed charger or
+        deferrable appliance must exist, an added one must be new, and the source asset an ``add_asset`` copies
+        must exist, resolved with the same default as the event (``source_asset_id``, else
+        ``target_asset_id``). Override keys must exist on the object they target, and override values are
+        applied to a copy. Events after `simulation_end_time_step` never fire and are not checked.
+        """
+
+        schema = self.env.schema if isinstance(getattr(self.env, 'schema', None), Mapping) else {}
+        schema_buildings = schema.get('buildings', {}) or {}
+        pool = self._member_pool
+        # The members carry the episode tracker; the env sets its own after the topology is initialized.
+        tracker = next((getattr(b, 'episode_tracker', None) for b in pool.values()), None) \
+            or getattr(self.env, 'episode_tracker', None)
+        simulation_end = getattr(tracker, 'simulation_end_time_step', None)
+
+        known = set(pool)
+        include_flags = self._initial_member_include_flags()
+        active = {member_id for member_id in self._member_order if include_flags.get(member_id, True)}
+        if not active and self._member_order:
+            active = {self._member_order[0]}
+
+        # Asset ids per member as the events change them; None where they cannot be known before the run
+        # (the chargers of a cloned member are renamed when it is created).
+        chargers = {m: {c.charger_id for c in b.electric_vehicle_chargers or []} for m, b in pool.items()}
+        appliances = {m: {a.name for a in b.deferrable_appliances or []} for m, b in pool.items()}
+        # A source asset can also be one the member had at the start, as in a remove -> reinstall sequence.
+        source_chargers = {m: set(ids) for m, ids in chargers.items()}
+        source_appliances = {m: set(ids) for m, ids in appliances.items()}
+        asset_sets = {'charger': (chargers, source_chargers), 'deferrable_appliance': (appliances, source_appliances)}
+
+        def require_member(member_id, event, role):
+            if member_id is None:
+                raise ValueError(f"{event.operation} in topology event '{event.event_id}' requires {role}.")
+            if member_id not in known:
+                hint = (
+                    ' The member is declared in the schema but was not loaded (buildings=...); the event fires at '
+                    f'time step {event.time_step}, inside the simulation.'
+                    if member_id in schema_buildings else ''
+                )
+                raise ValueError(f"Unknown {role} '{member_id}' in topology event '{event.event_id}'.{hint}")
+
+        for event in self._events:
+            if simulation_end is not None and event.time_step > int(simulation_end):
+                break
+
+            if event.operation == 'add_member':
+                target = event.target_member_id
+                if target is None:
+                    raise ValueError(f"add_member in topology event '{event.event_id}' requires target_member_id.")
+                if target not in known and event.source_member_id is None:
+                    # Without a source the member must be loaded; report it as the unknown member.
+                    require_member(target, event, 'target_member_id')
+                if target not in known:
+                    require_member(event.source_member_id, event, 'source_member_id')
+                    known.add(target)
+                    source = event.source_member_id
+                    chargers[target] = None
+                    appliances[target] = None if appliances.get(source) is None else set(appliances[source])
+                    source_chargers[target] = None
+                    source_appliances[target] = None if appliances[target] is None else set(appliances[target])
+                active.add(target)
+                if event.overrides and target in pool:
+                    self._check_override_keys(
+                        pool[target],
+                        {k: v for k, v in event.overrides.items() if k not in self._STRUCTURAL_BUILDING_KEYS},
+                        event,
+                    )
+                continue
+
+            require_member(event.target_member_id, event, 'target_member_id')
+            if event.operation == 'remove_member':
+                active.discard(event.target_member_id)
+                continue
+
+            target = event.target_member_id
+            if target not in active:
+                raise ValueError(
+                    f"target_member_id '{target}' of topology event '{event.event_id}' is inactive at time step "
+                    f"{event.time_step}. Activate the member before changing its assets."
+                )
+
+            asset_type = event.target_asset_type
+            if asset_type in asset_sets:
+                current, sources = asset_sets[asset_type]
+                asset_id = event.target_asset_id
+                if asset_id is None:
+                    raise ValueError(
+                        f"{event.operation} for {asset_type} in topology event '{event.event_id}' requires "
+                        'target_asset_id.'
+                    )
+
+                if event.operation == 'remove_asset':
+                    if current[target] is not None and asset_id not in current[target]:
+                        raise ValueError(
+                            f"Topology event '{event.event_id}' removes {asset_type} '{asset_id}' from member "
+                            f"'{target}', which has no such {asset_type} at time step {event.time_step}. "
+                            f"Its {asset_type} ids are {sorted(current[target])}."
+                        )
+                    if current[target] is not None:
+                        current[target].discard(asset_id)
                     continue
+
+                if current[target] is not None and asset_id in current[target]:
+                    raise ValueError(
+                        f"Topology event '{event.event_id}' adds {asset_type} '{asset_id}' to member '{target}', "
+                        f'which already has one with that id at time step {event.time_step}.'
+                    )
+                source_member = event.source_member_id or target
+                require_member(source_member, event, 'source_member_id')
+                source_asset = event.source_asset_id if event.source_asset_id is not None else asset_id
+                if sources[source_member] is not None and source_asset not in sources[source_member]:
+                    raise ValueError(
+                        f"Topology event '{event.event_id}' copies {asset_type} '{source_asset}' from member "
+                        f"'{source_member}', which has no such {asset_type}. Set source_asset_id to one of "
+                        f"{sorted(sources[source_member])}."
+                    )
+                if current[target] is not None:
+                    current[target].add(asset_id)
+                if sources[target] is not None:
+                    sources[target].add(asset_id)
+            elif event.operation == 'add_asset':
+                require_member(event.source_member_id or target, event, 'source_member_id')
+
+            if event.operation == 'add_asset' and event.overrides:
+                source_id = event.source_member_id or target
+                if source_id in pool:
+                    source = self._initial_override_target(pool[source_id], event)
+                    if source is not None:
+                        # Apply to a copy now, so an invalid key or value fails at construction instead of
+                        # leaving the env half-changed when the event fires.
+                        self._check_override_keys(source, event.overrides, event)
+                        self._apply_object_overrides(deepcopy(source), event.overrides, event)
+
+    def _initial_override_target(self, source_building: Building, event: TopologyEvent):
+        """The source asset an add_asset event copies, if it exists before any event fires."""
+
+        try:
+            if event.target_asset_type == 'pv':
+                return self._resolve_source_pv(source_building)
+            if event.target_asset_type == 'electrical_storage':
+                return self._resolve_source_storage(source_building)
+            # The same default as the event itself: the target id when no source id is given (#461).
+            source_asset_id = event.source_asset_id if event.source_asset_id is not None else event.target_asset_id
+            if event.target_asset_type == 'charger':
+                return self._resolve_source_charger(source_building, source_asset_id)
+            if event.target_asset_type == 'deferrable_appliance':
+                return self._resolve_source_deferrable_appliance(source_building, source_asset_id)
+        except ValueError:
+            return None  # created by an earlier event; checked when this event fires
+
+        return None
+
+    @staticmethod
+    def _check_override_keys(obj: Any, overrides: Mapping[str, Any], event: TopologyEvent):
+        if not isinstance(overrides, Mapping):
+            raise ValueError(f"overrides in topology event '{event.event_id}' must be an object.")
+        unknown = sorted(key for key in overrides if not hasattr(obj, key))
+        if unknown:
+            raise ValueError(
+                f"Unknown override(s) {unknown} for {type(obj).__name__} in topology event '{event.event_id}'."
+            )
 
     def _parse_events(self) -> List[TopologyEvent]:
         raw_events = []

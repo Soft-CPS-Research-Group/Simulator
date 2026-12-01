@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 try:
     import numpy as np
@@ -27,6 +27,7 @@ if str(REPO_ROOT) not in sys.path:
 REQUIRED_TOP_LEVEL_KEYS = [
     "version",
     "temporal_semantics",
+    "sentinels",
     "normalization",
     "tables",
     "actions",
@@ -120,6 +121,7 @@ def normalize_entity_specs(specs: Mapping[str, Any]) -> Dict[str, Any]:
     normalized = {
         "version": specs.get("version"),
         "temporal_semantics": _jsonable(specs.get("temporal_semantics", {})),
+        "sentinels": _jsonable(specs.get("sentinels", {})),
         "normalization": _jsonable(specs.get("normalization", {})),
         "observation_bundles": _jsonable(specs.get("observation_bundles", {})),
         "tables": normalized_tables,
@@ -250,6 +252,8 @@ def _validate_feature_contract(specs: Mapping[str, Any]) -> List[str]:
                     f"tables.{table_name}: unit mismatch for {feature_name} "
                     f"units[{index}]={units[index]!r} metadata.unit={metadata.get('unit')!r}"
                 )
+            if metadata.get("unit") in (None, "", "unknown"):
+                issues.append(f"tables.{table_name}: unknown unit for {feature_name}")
 
     actions = specs.get("actions")
     if not isinstance(actions, Mapping):

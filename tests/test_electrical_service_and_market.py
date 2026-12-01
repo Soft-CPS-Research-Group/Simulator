@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from private_access import charging_constraint_last_penalty_kwh, charging_constraints_state
 
 pytest.importorskip("gymnasium")
 
@@ -166,6 +167,7 @@ def test_disabled_community_market_keeps_legacy_costs(tmp_path: Path):
                     "enabled": False,
                     "intra_community_sell_ratio": 0.2,
                     "grid_export_price": 0.9,
+                    "settlement_version": 2,
                 }
             }
         ),
@@ -200,6 +202,7 @@ def test_disabled_community_market_with_string_false_keeps_legacy_costs(tmp_path
                     "enabled": "false",
                     "intra_community_sell_ratio": 0.2,
                     "grid_export_price": 0.9,
+                    "settlement_version": 2,
                 }
             }
         ),
@@ -230,6 +233,7 @@ def test_disabled_community_market_does_not_credit_building_exports(tmp_path: Pa
 
     schema["community_market"]["enabled"] = False
     schema["community_market"]["grid_export_price"] = 0.9
+    schema["community_market"]["settlement_version"] = 2
     with open(schema_path, "w", encoding="utf-8") as f:
         json.dump(schema, f, indent=2)
 
@@ -343,7 +347,7 @@ def test_electrical_service_positive_infinite_limits_are_treated_as_unbounded(tm
         env.step([actions])
 
         building = env.buildings[0]
-        state = building._charging_constraints_state
+        state = charging_constraints_state(building)
         assert state is not None
         assert state["building_headroom_kw"] is None
         assert state["building_export_headroom_kw"] is None
@@ -354,8 +358,8 @@ def test_electrical_service_positive_infinite_limits_are_treated_as_unbounded(tm
         assert state["phase_export_headroom_kw"]["L2"] is None
         assert state["phase_export_headroom_kw"]["L3"] is None
         assert np.isfinite(state["total_power_kw"])
-        assert np.isfinite(building._charging_constraint_last_penalty_kwh)
-        assert building._charging_constraint_last_penalty_kwh == pytest.approx(0.0, abs=1e-6)
+        assert np.isfinite(charging_constraint_last_penalty_kwh(building))
+        assert charging_constraint_last_penalty_kwh(building) == pytest.approx(0.0, abs=1e-6)
     finally:
         env.close()
 
@@ -395,13 +399,13 @@ def test_three_phase_limits_clip_controllable_actions(tmp_path: Path):
         env.step([actions])
 
         building = env.buildings[0]
-        state = building._charging_constraints_state
+        state = charging_constraints_state(building)
         assert state is not None
         assert state["total_power_kw"] <= total_import_limit_kw + 1e-6
         assert state["phase_power_kw"]["L1"] <= per_phase_import_limit_kw + 1e-6
         assert state["phase_power_kw"]["L2"] <= per_phase_import_limit_kw + 1e-6
         assert state["phase_power_kw"]["L3"] <= per_phase_import_limit_kw + 1e-6
-        assert building._charging_constraint_last_penalty_kwh > 0.0
+        assert charging_constraint_last_penalty_kwh(building) > 0.0
 
         t = building.time_step - 1
         charger = building.electric_vehicle_chargers[0]
@@ -440,8 +444,8 @@ def test_residual_violation_when_non_controllable_exceeds_limit(tmp_path: Path):
         env.step([actions])
 
         building = env.buildings[0]
-        assert building._charging_constraint_last_penalty_kwh > 0.0
-        state = building._charging_constraints_state
+        assert charging_constraint_last_penalty_kwh(building) > 0.0
+        state = charging_constraints_state(building)
         assert state["total_power_kw"] > 0.1
         obs = building.observations(include_all=True, normalize=False, periodic_normalization=False)
         assert obs["charging_constraint_violation_kwh"] > 0.0
@@ -486,6 +490,40 @@ def test_electrical_service_headroom_observations_stay_inside_space_bounds(tmp_p
         assert_headroom_in_bounds()
     finally:
         env.close()
+
+
+def test_headroom_bounds_include_zero_base_power_when_outages_are_simulated(tmp_path: Path):
+    def _mutate(schema):
+        building = schema["buildings"]["Building_1"]
+        building["electrical_service"] = {
+            "mode": "single_phase",
+            "limits": {"total": {"import_kw": 6.0, "export_kw": 6.0}},
+            "observations": {"headroom": True, "headroom_export": True, "violation": True},
+        }
+        # A small control margin and no PV keep the base load above zero outside outages.
+        charger = building["chargers"]["charger_1_1"]["attributes"]
+        charger.update({"max_charging_power": 1.0, "nominal_power": 1.0, "max_discharging_power": 0.0})
+        building["electrical_storage"]["attributes"]["nominal_power"] = 1.0
+
+    schema_path = _clone_minute_schema(tmp_path, "electrical_service_outage_headroom_bounds", mutator=_mutate)
+    data = pd.read_csv(schema_path.parent / "Building_1.csv")
+    data["solar_generation"] = 0.0
+    data.to_csv(schema_path.parent / "Building_1.csv", index=False)
+
+    highs = {}
+    for outage in (False, True):
+        env = CityLearnEnv(str(schema_path), central_agent=True, episode_time_steps=4, random_seed=0,
+                           simulate_power_outage=outage)
+        try:
+            _, high = env.buildings[0].estimate_observation_space_limits(include_all=True, periodic_normalization=False)
+            highs[outage] = high["charging_building_headroom_kw"]
+        finally:
+            env.close()
+
+    # Under #523 t = 0 headroom starts at the declared 6 kW limit (zero base power) regardless of
+    # whether outages are simulated, so both bounds must include the full 6 kW limit.
+    assert highs[False] >= 6.0
+    assert highs[True] >= 6.0
 
 
 def test_community_market_settlement_matches_expected_values(tmp_path: Path):
@@ -548,3 +586,57 @@ def test_community_market_equal_share_allocator():
         20.0,
     )
     np.testing.assert_allclose(capped_allocations, np.array([2.0, 6.0, 6.0, 6.0], dtype='float64'), atol=1e-9, rtol=1e-9)
+
+
+def test_single_phase_in_three_phase_kpi_exceedance_not_double_counted(tmp_path: Path):
+    """Regression test for #520: single-phase site encoded under three_phase limits must not 2x exceedances."""
+    limit_kw = 2.0
+
+    def _mutate(schema):
+        building = schema["buildings"]["Building_1"]
+        building["electrical_service"] = {
+            "mode": "three_phase",
+            "default_split": "L1",
+            "limits": {
+                "total": {"import_kw": limit_kw, "export_kw": 0.0},
+                "per_phase": {
+                    "L1": {"import_kw": limit_kw, "export_kw": 0.0},
+                    "L2": {"import_kw": 0.0, "export_kw": 0.0},
+                    "L3": {"import_kw": 0.0, "export_kw": 0.0},
+                },
+            },
+            "observations": {"headroom": True, "violation": True},
+        }
+        building["electrical_storage"]["attributes"]["phase_connection"] = "L1"
+        building["chargers"]["charger_1_1"]["attributes"]["phase_connection"] = "L1"
+
+    schema_path = _clone_minute_schema(tmp_path, "no_double_count_520", mutator=_mutate)
+    data = pd.read_csv(schema_path.parent / "Building_1.csv")
+    # 1.0 kWh per 900 s = 4.0 kW non-shiftable load on L1 -> excess is exactly 2.0 kW (0.5 kWh/step), not 4.0 kW!
+    data["non_shiftable_load"] = 1.0
+    data["solar_generation"] = 0.0
+    data["cooling_demand"] = 0.0
+    data["heating_demand"] = 0.0
+    data["dhw_demand"] = 0.0
+    data.to_csv(schema_path.parent / "Building_1.csv", index=False)
+
+    env = CityLearnEnv(str(schema_path), central_agent=True, episode_time_steps=2, random_seed=0)
+    try:
+        env.reset()
+        actions = np.zeros(len(env.action_names[0]), dtype="float32")
+        env.step([actions])
+
+        building = env.buildings[0]
+        expected_excess_kwh = (4.0 - limit_kw) * 0.25  # 0.5 kWh (single-counted)
+        assert charging_constraint_last_penalty_kwh(building) == pytest.approx(expected_excess_kwh, abs=1e-5)
+
+        kpis = env.evaluate_v2(include_business_as_usual=False)
+        district = kpis[(kpis["level"] == "district") & (kpis["name"] == "District")].set_index("cost_function")["value"]
+        assert float(district["district_electrical_service_phase_violations_energy_total_kwh"]) == pytest.approx(
+            expected_excess_kwh, abs=1e-5
+        )
+        assert float(district["district_electrical_service_phase_requested_pressure_energy_total_kwh"]) == pytest.approx(
+            expected_excess_kwh, abs=1e-5
+        )
+    finally:
+        env.close()

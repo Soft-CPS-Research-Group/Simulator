@@ -11,12 +11,36 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
         with:
           python-version: "3.11"
+
+      - name: Check that the tag matches the package version
+        # The installed package downloads its datasets from the tag softcpsrecsimulator-v<__version__>, so publishing a version that
+        # differs from the release tag would ship a package that reads another release's datasets.
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version=$(python -c "import re, pathlib; print(re.search(r'__version__ = .([^\x27\x22]+).', pathlib.Path('citylearn/__init__.py').read_text()).group(1))")
+          if [ "$EVENT" = "release" ]; then
+            tag="$RELEASE_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            tag="$REF_NAME"
+          else
+            echo "::error::Run the publication from a release tag, not from the branch $REF_NAME."
+            exit 1
+          fi
+          if [ "$tag" != "softcpsrecsimulator-v$version" ]; then
+            echo "::error::The tag $tag does not match the package version $version. Expected softcpsrecsimulator-v$version."
+            exit 1
+          fi
+          echo "Publishing v$version from $tag"
 
       - name: Install dependencies
         run: |
@@ -34,11 +58,10 @@ jobs:
           cd "${{ runner.temp }}"
           python -I "$GITHUB_WORKSPACE/scripts/ci/installed_export_smoke.py" \
             --schema "$GITHUB_WORKSPACE/tests/data/minute_ev_demo/schema.json" \
-            --output "${{ runner.temp }}/installed-export"
+            --output "${{ runner.temp }}/citylearn-publish-export"
 
       - name: Upload package artifacts
-        # Reached only after the installed-wheel export check succeeds.
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: python-dist
           path: dist/
@@ -52,12 +75,12 @@ jobs:
 
     steps:
       - name: Download package artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
         with:
           name: python-dist
           path: dist/
 
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # release/v1
         with:
           password: ${{ secrets.PYPI_API_TOKEN }}

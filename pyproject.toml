@@ -1,0 +1,61 @@
+[build-system]
+# setuptools 77 is the first release that accepts an SPDX `license` expression with
+# `license-files` (PEP 639); it also provides PEP 660 editable installs (`pip install -e .`).
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "softcpsrecsimulator"
+dynamic = ["version", "dependencies"]
+description = "SoftCPS REC Simulator: an energy-community reinforcement-learning environment focused on EV/BESS/PV, electrical-service constraints, dynamic topology and community-market experimentation."
+readme = "README_PYPI.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "Soft-CPS Research Group, Jose Ramon Vazquez-Canteli, Kingsley Nweye, Zoltan Nagy", email = "jose@isep.ipp.pt" },
+]
+maintainers = [
+    { name = "Tiago Fonseca", email = "calof@isep.ipp.pt" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow"]
+pysam = ["nrel-pysam"]
+# LSTM thermal dynamics (LSTMDynamics), used by the 2023 challenge, Quebec, baeda_3dem and EULP neighbourhood datasets.
+dynamics = ["torch"]
+# The bundled SAC and MARLISA controllers.
+rl = ["torch", "scikit-learn"]
+# Only citylearn.end_use_load_profiles (building new datasets from EULP/EnergyPlus) needs these.
+end_use_load_profiles = ["doe_xstock>=2.0.0", "openstudio<=3.10.0", "eppy", "torch", "scikit-learn"]
+
+[project.urls]
+Homepage = "https://github.com/Soft-CPS-Research-Group/Simulator"
+Source = "https://github.com/Soft-CPS-Research-Group/Simulator"
+Documentation = "https://github.com/Soft-CPS-Research-Group/Simulator/tree/master/docs"
+"Original Project" = "https://github.com/citylearn-project/CityLearn"
+
+[project.scripts]
+citylearn = "citylearn.__main__:main"
+
+[tool.setuptools.dynamic]
+# The version has one source, citylearn/__init__.py; CI installs requirements.txt directly.
+version = { attr = "citylearn.__version__" }
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+include = ["citylearn*"]
+
+[tool.ruff.lint]
+# Rule selection shared by local runs and CI: `ruff check citylearn tests scripts/manual scripts/ci`.
+select = ["B006", "E722", "E9", "F401", "F821", "F841", "NPY201"]

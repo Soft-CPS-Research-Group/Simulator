@@ -17,12 +17,23 @@ python -m pip install -r requirements.txt -r test_requirements.txt
 python -m pip install -e .
 ```
 
+`test_requirements.txt` installs PyTorch and scikit-learn, which the tests of
+LSTM thermal dynamics and of the SAC and MARLISA controllers need. Without a
+GPU, run `python -m pip install torch --index-url https://download.pytorch.org/whl/cpu`
+first to avoid several GB of CUDA libraries. Ray RLlib is not a test
+dependency: the RLlib wrappers import it only when it is installed.
+
 Optional dependencies:
 
 | Feature | Command |
 |---|---|
-| Parquet datasets | `.venv/bin/pip install pyarrow` |
-| PV autosizing | `.venv/bin/pip install ".[pysam]"` |
+| Parquet datasets | `.venv/bin/pip install -e ".[parquet]"` |
+| PV autosizing | `.venv/bin/pip install -e ".[pysam]"` |
+| Parallel tests | `.venv/bin/pip install pytest-xdist` |
+| Coverage report (`--cov=citylearn`) and the 600 s per-test timeout of `pytest.ini` | `.venv/bin/pip install pytest-cov pytest-timeout` (both are in `test_requirements.txt`) |
+| Property-based energy-conservation tests | `.venv/bin/pip install hypothesis` (in `test_requirements.txt`; `tests/test_property_energy_conservation.py` skips without it) |
+| Notebook checks | `.venv/bin/pip install nbclient nbformat ipykernel` |
+| RLlib wrappers | `.venv/bin/pip install "ray[rllib]"` (tested with Ray 2.60.0; `tests/test_rllib_wrappers.py` skips without it) |
 | Build checks | `.venv/bin/pip install build twine` |
 
 ## Portable experiment evidence
@@ -35,8 +46,9 @@ these files, so the hashes then agree on all platforms. A checkout made before
 data files as modified. Make a fresh clone and set it up as in
 [Local Environment](#local-environment): the clone applies the new checkout
 rules and leaves the existing working copy, including uncommitted changes,
-untouched. Then clear the dataset cache, which may hold copies made from the old
-checkout:
+untouched. The dataset cache keys local copies by the content of their files, so
+copies made from the old checkout are not read; clear it to free the space they
+take:
 
 ```console
 git clone https://github.com/Soft-CPS-Research-Group/Simulator.git
@@ -63,8 +75,10 @@ the comparison reports `incompatible` rather than a pair.
 
 | Check | Command |
 |---|---|
-| Full test suite | `.venv/bin/pytest -q` |
-| Critical lint | `.venv/bin/python -m ruff check citylearn tests scripts/manual scripts/ci --select E9,F821` |
+| Fast subset (about one minute) | `.venv/bin/pytest -q tests/unit` |
+| Full test suite (several minutes; `-n 4` with pytest-xdist) | `.venv/bin/pytest -q` |
+| Example notebooks | `.venv/bin/python scripts/ci/run_notebooks.py` |
+| Lint (rules in `pyproject.toml`, as in CI) | `.venv/bin/python -m ruff check citylearn tests scripts/manual scripts/ci` |
 | Entity contract audit | `.venv/bin/python scripts/audit/audit_entity_contract.py --strict` |
 | Physics audit | `.venv/bin/python scripts/audit/audit_physics.py` |
 | Diff whitespace check | `git diff --check` |
@@ -156,8 +170,15 @@ Runtime benchmark:
 CI performance smoke check:
 
 ```console
-.venv/bin/python scripts/ci/perf_smoke.py --episode-steps 600 --seconds 60 --baseline-file scripts/ci/perf_baseline.json
+.venv/bin/python scripts/ci/perf_smoke.py --require-baseline
 ```
+
+It times the 2022 `plus_evs` dataset (flat, flat with end rendering and entity, 60 s step on hourly data),
+`pt_rec_4` at its native step with `time_step_ratio_mode='reject'` and the physics invariant checks on, and the
+construction of the whole 15 s Parquet electrical-service dataset. The gates are loose; the thresholds are the
+script's defaults and `scripts/ci/perf_baseline.json` stores only measurements. CI writes the ratio of every
+metric to its baseline to the job summary. Re-record the baseline once per release with `--write-baseline`;
+`--cases` limits a run (or a re-recording) to some cases. Constructing the 15 s dataset needs about 6 GB of memory.
 
 Step/component profiling:
 
@@ -229,8 +250,15 @@ python -m pytest -q tests/test_documentation_examples.py
 
 Install Pandoc for the retained notebook tutorials. Use the `sphinx-build`
 executable: the current CLI reference detects that executable when returning
-its argument parser. Documentation examples are tested separately; the site
-build does not train learning agents.
+its argument parser. Documentation examples are tested separately.
+
+The notebooks in `examples/` are stored without outputs. The Sphinx workflow
+executes them before the build (`python scripts/ci/run_notebooks.py --output-dir examples`,
+which overwrites the sources in that checkout only) and runs
+`check_docs.py --require-notebook-outputs`, so the published notebook pages show
+the outputs of that run, including a short RL training run. To reproduce it
+locally, run these two commands and discard the changes in `examples/` afterwards
+(`git checkout examples`). Without the execution step the pages show the code only.
 
 ## Development rules
 
@@ -262,6 +290,13 @@ drift fail verification; ordinary runs do not rewrite snapshots. Algorithm audit
 remain explicit opt-in tools. Reference tests generate small temporary cases from
 existing fixtures; no SoftCPS production datasets are included.
 
+CI runs the physics audit, the official dataset audit, and the entity contract and
+refactor parity audits as three parallel jobs (`audit (physics)`, `audit (datasets)`,
+`audit (entity-contract-and-refactor-parity)`), each with `--strict` and its own
+`--audits` selection. Each job uploads its JSON evidence as
+`citylearn-runtime-audits-<name>`, and the `runtime-audits` job fails unless all
+three pass.
+
 Public facades delegate to focused internal modules for energy/equipment/service/
 community KPIs, entity observation/layout preparation, loading inputs/components
 and robustness contracts/auditing. Electrical-service allocation is shared by
@@ -284,7 +319,11 @@ It distinguishes loading, dispatch, final evaluation, KPI export, reconciliation
 and evidence export. `kpi_evaluation_seconds` excludes export/reconciliation;
 `final_kpi_and_export_seconds` retains its existing combined meaning. Progress is
 reported at stage boundaries, so a long individual family may stay active for some
-time. No background thread or per-step callback is installed by KPI reporting.
+time. The exception is the BAU sidecar (stage `business_as_usual_sidecar`, with
+`sidecar_purpose` `'ev_charging'` for the baseline EV charging or `'reference'`
+for the BAU rows), which also reports about twenty `running` events with its
+`time_step` and `target_time_step`. No background thread or per-step callback is
+installed by KPI reporting.
 
 ### Market settlement history
 

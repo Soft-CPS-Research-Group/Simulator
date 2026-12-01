@@ -1,6 +1,6 @@
 {
   "random_seed": 2026,
-  "root_directory": "data/datasets/citylearn_three_phase_dynamic_asset_changes_demo_15s_parquet",
+  "root_directory": null,
   "interface": "entity",
   "central_agent": false,
   "simulation_start_time_step": 0,
@@ -242,7 +242,9 @@
   },
   "reward_function": {
     "type": "citylearn.reward_function.Electric_Vehicles_Reward_Function",
-    "attributes": {}
+    "attributes": {
+      "version": 2
+    }
   },
   "community_market": {
     "enabled": true,

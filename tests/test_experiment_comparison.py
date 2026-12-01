@@ -7,6 +7,7 @@ from citylearn.internal.comparison import compare_manifests, compare_exports
 from citylearn.internal.experiment import experiment_manifest
 from citylearn.citylearn import CityLearnEnv
 from test_deferrable_appliance_integration import _schema_with_deferrable_appliance, _zero_flat_actions
+from private_access import ev_drift_seed
 
 
 def export_run(path, output, *, seed=0, ratio=.8, identity='controller-a'):
@@ -38,9 +39,11 @@ def test_relocated_exports_pair_with_distinct_controller_identity(tmp_path):
     b=export_run(moved_schema,tmp_path/'b',identity='controller-b')
     report=compare_exports(a,b)
     assert report['status']=='paired',report
+    left,right=(json.loads(x.with_suffix('.manifest.json').read_text()) for x in (a,b))
+    assert left['schema_sha256']==right['schema_sha256']
     assert report['permitted_claim']=='controller_difference'
     assert report['baseline_reference']['evaluated']
-    assert report['baseline_reference']['definition_version']=='immediate-full-charge-v2'
+    assert report['baseline_reference']['definition_version']=='immediate-full-charge-v4'
     assert report['baseline_reference']['resolved_parameters']['ev_normal_target_soc']==1
     assert report['final_inventory']['left'] is not None
     assert all(r['delta_right_minus_left'] in (None,0.) for r in report['kpis'])
@@ -49,12 +52,42 @@ def test_relocated_exports_pair_with_distinct_controller_identity(tmp_path):
     assert 'random_seed' in compare_manifests(manifest,other)['mismatches']
     other=deepcopy(manifest);other['comparison_context']['initial_inventory'][0]['energy_kwh']+=1
     assert 'initial_inventory' in compare_manifests(manifest,other)['mismatches']
-    other=deepcopy(manifest);other['business_as_usual_reference']['definition_version']='legacy-deadline'
+    other=deepcopy(manifest);other['business_as_usual_reference']['definition_version']='immediate-full-charge-v3'
     assert 'business_as_usual_reference' in compare_manifests(manifest,other)['mismatches']
     other=deepcopy(manifest);other['comparison_context']['data_files_sha256']['Building_1.csv']='different'
     assert 'data_files_sha256' in compare_manifests(manifest,other)['mismatches']
     other=deepcopy(manifest);other['comparison_context']['observation']['interface']='entity'
     assert 'observation' in compare_manifests(manifest,other)['mismatches']
+
+
+def test_schema_hash_depends_on_content_not_on_dataset_folder(tmp_path):
+    import hashlib, shutil
+    path=_schema_with_deferrable_appliance(tmp_path/'source')
+    # A dataset folder as shipped: the schema finds its data next to itself.
+    data=json.loads(path.read_text());data['root_directory']=None;path.write_text(json.dumps(data))
+    copies=[]
+    for name in ('first','second/nested'):
+        target=tmp_path/name/'dataset'
+        shutil.copytree(path.parent,target)
+        copies.append(json.loads(export_run(target/'schema.json',tmp_path/'out'/name).with_suffix('.manifest.json').read_text()))
+    a,b=copies
+    assert a['effective_schema']['root_directory']!=b['effective_schema']['root_directory']
+    assert a['schema_sha256']==b['schema_sha256']
+    assert a['schema_file']==b['schema_file']=='schema.json'
+    assert a['schema_file_sha256']==b['schema_file_sha256']==hashlib.sha256(path.read_bytes()).hexdigest()
+    assert a['data_files_sha256']==b['data_files_sha256']
+    from citylearn.internal.experiment import schema_sha256
+    schema=a['effective_schema']
+    moved=deepcopy(schema);moved['root_directory']='/elsewhere'
+    assert schema_sha256(moved,'/elsewhere')==a['schema_sha256']
+    changed=deepcopy(schema);changed['seconds_per_time_step']=float(changed['seconds_per_time_step'])*2
+    assert schema_sha256(changed,schema['root_directory'])!=a['schema_sha256']
+    changed=deepcopy(schema);name=next(iter(changed['buildings']));changed['buildings'][name]['include']=False
+    assert schema_sha256(changed,schema['root_directory'])!=a['schema_sha256']
+    # Absolute paths inside the dataset folder count as their relative path.
+    absolute=deepcopy(schema);building=absolute['buildings'][name]
+    building['energy_simulation']=str(Path(schema['root_directory'])/building['energy_simulation'])
+    assert schema_sha256(absolute,schema['root_directory'])==a['schema_sha256']
 
 
 def test_market_difference_requires_explicit_sharing_comparison(tmp_path):
@@ -115,7 +148,7 @@ def test_repeated_episodes_pair_away_vehicle_stochastic_trajectory(tmp_path):
         initial=deepcopy(env._comparison_initial_inventory)
         while not env.terminated:env.step(_zero_flat_actions(env))
         ref=env.run_business_as_usual_baseline().env
-        assert ref._ev_drift_seed==env._ev_drift_seed
+        assert ev_drift_seed(ref)==ev_drift_seed(env)
         for a,b in zip(env.electric_vehicles,ref.electric_vehicles):
             np.testing.assert_allclose(a.battery.soc,b.battery.soc,atol=1e-7)
         final=experiment_manifest(env)['final_inventory']
@@ -139,7 +172,7 @@ def test_native_controller_export_records_actual_identity(tmp_path):
         assert identity['implementation']=='citylearn.agents.baseline.BusinessAsUsualAgent'
         assert identity['parameters']['storage_min_soc']==.25
         assert identity['observation_access']=='entity_observations'
-        assert identity['parameters']['definition_version']=='immediate-full-charge-v2'
+        assert identity['parameters']['definition_version']=='immediate-full-charge-v4'
     finally:env.close()
 
 

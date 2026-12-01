@@ -36,7 +36,7 @@ A versão no código não prova que todas as alterações locais já foram publi
 
 Numa publicação autorizada, fazer commit com a identidade habitual do mantenedor
 e enviar o commit revisto para `origin/master` uma vez. Aguardar a sua CI antes
-de publicar. A CI atual cobre Python 3.9, 3.10 e 3.12 com NumPy 2, Python 3.10
+de publicar. A CI atual cobre Python 3.10 a 3.14 com NumPy 2, Python 3.10
 com NumPy 1, lint, testes, auditorias de execução, desempenho e exportação do
 wheel instalado. Depois, criar uma
 tag ainda não utilizada para o commit aprovado:

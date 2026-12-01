@@ -1,27 +1,35 @@
 import logging
-from typing import List, Mapping, Tuple
-from gymnasium import spaces
+from typing import Mapping
 import numpy as np
 from citylearn.base import Environment, EpisodeTracker
 from citylearn.energy_model import Battery
-from citylearn.preprocessing import Normalize, PeriodicNormalization
+from citylearn.preprocessing import (
+    Normalize as Normalize,
+    PeriodicNormalization as PeriodicNormalization,
+)
 
 ZERO_DIVISION_PLACEHOLDER = 0.000001
-LOGGER = logging.getLogger()
+# A departure SOC within this margin below its target counts as meeting the target in the
+# met and target-feasibility KPIs. The rule-based engines stop charging 0.001 below the target,
+# well inside it. The SOC deficit and shortfall KPIs stay exact.
+EV_SERVICE_SOC_TOLERANCE = 0.005
+LOGGER = logging.getLogger(__name__)
 
 class ElectricVehicle(Environment):
+    """Represents an electric vehicle with an onboard traction battery."""
 
     def __init__(self, episode_tracker: EpisodeTracker,
                  battery: Battery = None, name: str = None, **kwargs):
-        """
-        Initialize the EVCar class.
+        """Initialize an :py:class:`ElectricVehicle` instance.
 
         Parameters
         ----------
-        battery : Battery
-            An instance of the Battery class.
+        episode_tracker : EpisodeTracker
+            Simulation time step tracker shared with the environment.
+        battery : Battery, optional
+            An instance of the :py:class:`citylearn.energy_model.Battery` class.
         name : str, optional
-            Unique Electric_Vehicle name.
+            Unique electric vehicle name.
 
         Other Parameters
         ----------------
@@ -44,13 +52,13 @@ class ElectricVehicle(Environment):
 
     @property
     def name(self) -> str:
-        """Unique building name."""
+        """Unique electric vehicle name."""
 
         return self.__name
 
     @property
     def battery(self) -> Battery:
-        """Battery for Electric_Vehicle."""
+        """Battery for :py:class:`ElectricVehicle`."""
 
         return self.__battery
 
@@ -65,13 +73,19 @@ class ElectricVehicle(Environment):
         else:
             self.__battery = battery
 
+    @Environment.random_seed.setter
+    def random_seed(self, seed: int):
+        Environment.random_seed.fset(self, seed)
+        if hasattr(self, '_ElectricVehicle__battery') and self.__battery is not None:
+            self.__battery.random_seed = self.random_seed
+
     def next_time_step(self) -> Mapping[int, str]:
         self.battery.next_time_step()
         super().next_time_step()
 
     def reset(self):
         """
-        Reset the EVCar to its initial state.
+        Reset the ElectricVehicle to its initial state.
         """
 
         super().reset()

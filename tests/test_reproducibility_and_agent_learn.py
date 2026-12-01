@@ -15,7 +15,11 @@ SCHEMA = Path(__file__).resolve().parents[1] / "data/datasets/citylearn_challeng
 
 
 def test_agent_learn_handles_single_timestep_episode_without_calling_step(monkeypatch):
-    env = CityLearnEnv(str(SCHEMA), central_agent=True, episode_time_steps=1, render_mode="none", random_seed=7)
+    # One-row consecutive episodes are only accepted with the 3.6.0 disjoint splits.
+    env = CityLearnEnv(
+        str(SCHEMA), central_agent=True, episode_time_steps=1, episode_split_boundary="disjoint",
+        render_mode="none", random_seed=7,
+    )
     agent = Agent(env)
 
     step_called = False
@@ -151,18 +155,24 @@ def test_unconnected_ev_soc_drift_uses_time_aware_variance():
             self.seconds_per_time_step = seconds_per_time_step
             self.time_step = 1
             self.episode_tracker = _EpisodeTracker(episode_time_steps=8)
-            self.electric_vehicles = [_EV("EV1", _Battery([0.5, 0.0], target_index=1))]
+            # The battery has advanced to step 1, so its SOC there already holds the standby loss (none here).
+            self.electric_vehicles = [_EV("EV1", _Battery([0.5, 0.5], target_index=1))]
             self.buildings = []
             self.random_seed = 7
-            self._ev_drift_random_state = _RandomState()
+            # The drift stream, which this stub records draws from.
+            self.drift = _RandomState()
+
+    class _Runtime(CityLearnRuntimeService):
+        def ev_drift_generator(self, ev_name, purpose):
+            return self.env.drift
 
     env_hourly = _Env(3600)
     env_minute = _Env(60)
-    CityLearnRuntimeService(env_hourly).simulate_unconnected_ev_soc()
-    CityLearnRuntimeService(env_minute).simulate_unconnected_ev_soc()
+    _Runtime(env_hourly).simulate_unconnected_ev_soc()
+    _Runtime(env_minute).simulate_unconnected_ev_soc()
 
-    hourly_scale = env_hourly._ev_drift_random_state.calls[0][1]
-    minute_scale = env_minute._ev_drift_random_state.calls[0][1]
+    hourly_scale = env_hourly.drift.calls[0][1]
+    minute_scale = env_minute.drift.calls[0][1]
 
     assert hourly_scale > minute_scale
     assert env_hourly.electric_vehicles[0].battery.soc[1] > env_minute.electric_vehicles[0].battery.soc[1]

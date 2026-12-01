@@ -13,6 +13,7 @@ from citylearn.citylearn import CityLearnEnv
 from citylearn.internal.baseline import CityLearnBusinessAsUsualBaselineService
 from citylearn.internal.comparison import configuration_differences, inventory
 from test_market_phase_invariants import _rollout_zero_actions, _write_residual_market_schema
+from private_access import baseline_service
 
 BAU_DATASET = 'citylearn_challenge_2023_phase_1'
 OVERRIDES = dict(simulate_power_outage=True, inactive_actions=['electrical_storage'], solar_generation=False)
@@ -45,7 +46,7 @@ def _business_as_usual_self_comparison(env):
 
 def test_business_as_usual_sidecar_reapplies_constructor_overrides():
     env = CityLearnEnv(BAU_DATASET, central_agent=True, episode_time_steps=24, random_seed=0, **OVERRIDES)
-    sidecar = env._business_as_usual_baseline_service._new_sidecar_env()
+    sidecar = baseline_service(env)._new_sidecar_env()
 
     for source, reference in zip(env.buildings, sidecar.buildings):
         assert reference.simulate_power_outage == source.simulate_power_outage is True
@@ -98,7 +99,8 @@ def test_business_as_usual_reference_keeps_equipment_autosized_over_the_loaded_d
     agent = BusinessAsUsualAgent(env)
     observations, _ = env.reset(seed=0, options={'episode_index': 2})
     start, end = env.episode_tracker.episode_start_time_step, env.episode_tracker.episode_end_time_step
-    assert (start, end) == (48, 71)
+    # Consecutive 24-row episodes share their boundary row, so the third one is rows 46 to 69.
+    assert (start, end) == (46, 69)
 
     # Sizing over the episode alone picks other equipment, as the reference used to.
     episode_only = CityLearnEnv(schema, simulation_start_time_step=start, simulation_end_time_step=end, **kwargs)
@@ -106,7 +108,7 @@ def test_business_as_usual_reference_keeps_equipment_autosized_over_the_loaded_d
     assert len(equipment) > 0
     assert _autosized_equipment(episode_only, schema) != equipment
 
-    sidecar = env._business_as_usual_baseline_service._new_sidecar_env()
+    sidecar = baseline_service(env)._new_sidecar_env()
     sidecar.reset()
     tracker = sidecar.episode_tracker
     assert (tracker.simulation_start_time_step, tracker.simulation_end_time_step) == (0, 8759)
@@ -156,13 +158,13 @@ def test_business_as_usual_reference_is_released_before_the_next_one_is_built(mo
     env = CityLearnEnv(BAU_DATASET, central_agent=True, episode_time_steps=24, random_seed=0)
     agent = BusinessAsUsualAgent(env)
     observations, _ = env.reset(seed=0)
-    service = env._business_as_usual_baseline_service
+    service = baseline_service(env)
     build = service._new_sidecar_env
     built, alive_at_build = [], []
 
-    def tracked_build():
+    def tracked_build(**kwargs):
         alive_at_build.extend(reference() is not None for reference in built)
-        sidecar = build()
+        sidecar = build(**kwargs)
         built.append(weakref.ref(sidecar))
         return sidecar
 
@@ -187,7 +189,7 @@ def test_business_as_usual_reference_rejects_other_equipment_even_with_the_same_
     env = CityLearnEnv('citylearn_challenge_2020_climate_zone_1', buildings=['Building_1', 'Building_2'],
                        central_agent=True, episode_time_steps=24, random_seed=0)
     env.reset(seed=0, options={'episode_index': 2})
-    sidecar = env._business_as_usual_baseline_service._new_sidecar_env()
+    sidecar = baseline_service(env)._new_sidecar_env()
     sidecar.reset()
     assert inventory(sidecar) == env._comparison_initial_inventory
 
@@ -212,13 +214,13 @@ def test_business_as_usual_reference_rejects_devices_changed_after_loading():
 def test_business_as_usual_reference_loads_only_the_episode_without_autosizing():
     env = CityLearnEnv(BAU_DATASET, central_agent=True, episode_time_steps=24, random_seed=0)
     env.reset(seed=0, options={'episode_index': 2})
-    sidecar = env._business_as_usual_baseline_service._new_sidecar_env()
+    sidecar = baseline_service(env)._new_sidecar_env()
     sidecar.reset()
     tracker = sidecar.episode_tracker
 
     # Equipment does not depend on the data here, so the cheaper episode-only load is kept.
-    assert (tracker.simulation_start_time_step, tracker.simulation_end_time_step) == (48, 71)
-    assert (tracker.episode_start_time_step, tracker.episode_end_time_step) == (48, 71)
+    assert (tracker.simulation_start_time_step, tracker.simulation_end_time_step) == (46, 69)
+    assert (tracker.episode_start_time_step, tracker.episode_end_time_step) == (46, 69)
 
 
 @pytest.mark.parametrize('solar_generation', [False, [False, False, False]])
@@ -233,13 +235,13 @@ def test_business_as_usual_reference_loads_only_the_episode_when_disabled_pv_is_
 
     env = CityLearnEnv(schema, central_agent=True, episode_time_steps=24, random_seed=0, solar_generation=solar_generation)
     env.reset(seed=0, options={'episode_index': 2})
-    sidecar = env._business_as_usual_baseline_service._new_sidecar_env()
+    sidecar = baseline_service(env)._new_sidecar_env()
     sidecar.reset()
     tracker = sidecar.episode_tracker
 
     # Disabled PV is not loaded and sizes nothing; the reference used to load the source's window, 0 to 719.
-    assert (tracker.simulation_start_time_step, tracker.simulation_end_time_step) == (48, 71)
-    assert (tracker.episode_start_time_step, tracker.episode_end_time_step) == (48, 71)
+    assert (tracker.simulation_start_time_step, tracker.simulation_end_time_step) == (46, 69)
+    assert (tracker.episode_start_time_step, tracker.episode_end_time_step) == (46, 69)
 
 
 def test_autosizing_check_follows_each_buildings_solar_generation_setting():
@@ -264,7 +266,7 @@ def test_business_as_usual_reference_keeps_reversed_building_order_and_per_build
     assert first.simulate_power_outage and first.pv.nominal_power == 0.0 and 'electrical_storage' not in first.active_actions
     assert not second.simulate_power_outage and second.pv.nominal_power > 0.0 and 'electrical_storage' in second.active_actions
 
-    sidecar = env._business_as_usual_baseline_service._new_sidecar_env()
+    sidecar = baseline_service(env)._new_sidecar_env()
 
     # The reference used to load Building_1 first and give it Building_2's outage, PV and storage settings.
     assert [b.name for b in sidecar.buildings] == ['Building_2', 'Building_1']
@@ -286,7 +288,7 @@ def test_business_as_usual_reference_in_another_building_order_is_rejected(monke
         BAU_DATASET, central_agent=True, episode_time_steps=24, random_seed=0, buildings=[1, 0], **PER_BUILDING_OVERRIDES,
     )
     # Selecting the reference's buildings by name, as before, loads them in schema order.
-    monkeypatch.setattr(type(env._business_as_usual_baseline_service), '_schema_indices', staticmethod(lambda _, names: names))
+    monkeypatch.setattr(type(baseline_service(env)), '_schema_indices', staticmethod(lambda _, names: names))
     agent = BusinessAsUsualAgent(env)
     observations, _ = env.reset(seed=0)
     env.step(agent.predict(observations, deterministic=True))
@@ -326,7 +328,9 @@ def test_business_as_usual_reference_reports_a_charger_changed_before_reset():
     with pytest.raises(ValueError, match=rf'{charger.charger_id}: max_charging_power \(0\.0 vs '):
         env.evaluate_v2()
 
-    assert len(env.evaluate_v2(include_business_as_usual=False)) > 0
+    # The baseline takes the EV charging from the same reference, so it cannot be built either.
+    with pytest.raises(ValueError, match=r'max_charging_power .*The KPI baseline takes the EV charging'):
+        env.evaluate_v2(include_business_as_usual=False)
 
 
 @pytest.fixture

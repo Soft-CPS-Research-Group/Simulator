@@ -1,5 +1,3 @@
-import json
-from copy import deepcopy
 from types import SimpleNamespace
 
 import numpy as np
@@ -14,7 +12,6 @@ from citylearn.citylearn import CityLearnEnv
 from test_demand_response import (
     _copy_minute_schema,
     _clean_schema,
-    _write_requests,
     _request,
     _zero_entity_actions,
 )
@@ -137,15 +134,18 @@ def test_dr_up_cash_is_consistent_with_hand_example():
     assert row["penalty_eur"] == 1.25 and row["net_revenue_eur"] == -0.75
 
 
-def test_dr_member_credit_shortfall_are_not_additive_but_cash_is():
+def test_dr_member_credit_shortfall_and_cash_add_up_to_the_district():
     _, s = dr_env()
     row = s.settle_current_time_step()
     a = row["building_allocations"]
     assert row["delivered_kwh"] == pytest.approx(-0.25)
     assert row["credited_kwh"] == 0
     assert row["shortfall_kwh"] == pytest.approx(0.75)
-    assert sum(r["credited_kwh"] for r in a) == pytest.approx(0.5)
-    assert sum(r["shortfall_kwh"] for r in a) == pytest.approx(1.0)
+    # Members share the district settlement (#240); their own positive
+    # contribution is kept as a non-additive diagnostic.
+    assert sum(r["credited_kwh"] for r in a) == pytest.approx(row["credited_kwh"])
+    assert sum(r["shortfall_kwh"] for r in a) == pytest.approx(row["shortfall_kwh"])
+    assert sum(r["uncapped_contribution_kwh"] for r in a) == pytest.approx(0.5)
     assert sum(r["delivered_kwh"] for r in a) == pytest.approx(row["delivered_kwh"])
     assert sum(r["net_revenue_eur"] for r in a) == pytest.approx(row["net_revenue_eur"])
 
@@ -262,6 +262,7 @@ def test_service_energy_uses_control_interval_kwh_at_each_resolution(tmp_path, s
         random_seed=0,
         offline=True,
         seconds_per_time_step=seconds,
+        time_step_ratio_mode='compress',
     )
     try:
         env.reset()
@@ -485,7 +486,7 @@ def test_executed_active_population_and_manifest_survive_reentry(tmp_path):
         env.reset()
         while not env.terminated:
             env.step(commands(env, [0.0, 0.0]))
-        r = env._kpi_service.family_audit()
+        r = env.get_kpi_family_audit()
         assert r["buildings"]["Building_1"]["executed_intervals_count"] == 5
         assert r["buildings"]["Building_2"]["executed_intervals_count"] == 7
         assert r["district"]["executed_intervals_count"] == 12

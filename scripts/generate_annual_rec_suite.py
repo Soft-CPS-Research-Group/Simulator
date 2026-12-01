@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, timedelta
 import hashlib
 import json
@@ -35,9 +35,14 @@ STEPS_PER_DAY = 96
 N_STEPS = 35_040
 N_HOURS = 8_760
 TIMEZONE = "Europe/Lisbon"
-GENERATOR_VERSION = "1.9.0"
+GENERATOR_VERSION = "1.9.1"
 DATASET_CONTRACT_VERSION = "2023-q15-v1.9"
 SEED = 2023
+# Portuguese national public holidays in 2023 (MM-DD), Sundays and Saturdays included.
+PUBLIC_HOLIDAYS = (
+    "01-01", "04-07", "04-09", "04-25", "05-01", "06-08",
+    "06-10", "08-15", "10-05", "11-01", "12-01", "12-08", "12-25",
+)
 OMIE_URL_TEMPLATE = (
     "https://www.omie.es/en/file-download?parents=marginalpdbcpt&"
     "filename=marginalpdbcpt_{date}.1"
@@ -68,6 +73,22 @@ PORDATA_CONSUMPTION_URL = (
     "https://www.pordata.pt/portugal/consumo+de+energia+eletrica+por+consumidor+"
     "total+e+por+tipo+de+consumo-1231"
 )
+
+
+def community_market_config(member_ids: Iterable[str]) -> Dict[str, object]:
+    """The `community_market` section of a generated schema; CityLearn validates it at load (#366)."""
+    return {
+        "enabled": True,
+        "local_price_ratio_to_grid_import": 0.8,
+        "intra_community_sell_ratio": 0.8,
+        "grid_export_price": 0.0,
+        "import_member_weights": {member_id: 1.0 for member_id in member_ids},
+        "counterfactual": "grid_only",
+        "kpis": {
+            "community_local_traded_enabled": True,
+            "community_self_consumption_enabled": True,
+        },
+    }
 
 
 @dataclass(frozen=True)
@@ -412,6 +433,17 @@ def build_calendar() -> pd.DataFrame:
     )
 
 
+def citylearn_day_type(local_index: pd.DatetimeIndex) -> np.ndarray:
+    """CityLearn `day_type` of local timestamps: 1 Monday to 7 Sunday, 8 for a public holiday from Monday to Friday.
+
+    A holiday on a Saturday or Sunday keeps 6 or 7, so it still counts as a weekend day.
+    """
+
+    day_of_week = local_index.dayofweek.to_numpy()
+    holiday = np.isin(local_index.strftime("%m-%d"), PUBLIC_HOLIDAYS) & (day_of_week < 5)
+    return np.where(holiday, 8, day_of_week + 1).astype("int8")
+
+
 def build_shared_series(calendar_frame: pd.DataFrame, omie_hourly: pd.DataFrame):
     local_hour = calendar_frame["hour_local"].to_numpy(dtype="float64") + calendar_frame["minute_local"].to_numpy(dtype="float64") / 60.0
     day_of_year = pd.to_datetime(calendar_frame["timestamp_utc"], utc=True).dt.dayofyear.to_numpy(dtype="float64")
@@ -586,13 +618,7 @@ def build_member_timeseries(
     day_codes, unique_days = pd.factorize(local_index.normalize())
     n_local_days = len(unique_days)
     daily_shift = np.clip(rng.normal(0.0, 0.42, n_local_days), -1.25, 1.25)[day_codes]
-    holiday = np.isin(
-        local_index.strftime("%m-%d"),
-        (
-            "01-01", "04-07", "04-09", "04-25", "05-01", "06-08",
-            "06-10", "08-15", "10-05", "11-01", "12-01", "12-08", "12-25",
-        ),
-    )
+    holiday = np.isin(local_index.strftime("%m-%d"), PUBLIC_HOLIDAYS)
     off_day = ~weekday | holiday
     routine_archetype = _routine_archetype(member_index, category)
 
@@ -793,7 +819,7 @@ def build_member_timeseries(
             "month": calendar_frame["month_local"].to_numpy(dtype="int8"),
             "hour": calendar_frame["hour_local"].to_numpy(dtype="int8"),
             "minutes": calendar_frame["minute_local"].to_numpy(dtype="int8"),
-            "day_type": calendar_frame["day_of_week_local"].to_numpy(dtype="int8"),
+            "day_type": citylearn_day_type(local_index),
             "daylight_savings_status": calendar_frame["daylight_savings_status"].to_numpy(dtype="int8"),
             "indoor_dry_bulb_temperature": np.full(N_STEPS, 21.0, dtype="float32"),
             "average_unmet_cooling_setpoint_difference": np.zeros(N_STEPS, dtype="float32"),
@@ -1628,7 +1654,7 @@ def _robustness_events(family: str) -> pd.DataFrame:
     if family == "premium":
         common.extend(
             [
-                {"event_id": "coincident_pv_telemetry_loss", "module": "observation", "target_type": "pv", "target_id": "*", "target_feature": "generation_energy_kwh_step", "start_time_step": 27016, "end_time_step": 27031, "mode": "missing", "replacement_value": -9999.0},
+                {"event_id": "coincident_pv_telemetry_loss", "module": "observation", "target_type": "pv", "target_id": "*", "target_feature": "generation_power_kw", "start_time_step": 27016, "end_time_step": 27031, "mode": "missing", "replacement_value": -9999.0},
                 {"event_id": "coincident_charger_dropout", "module": "action", "target_type": "charger", "target_id": "*", "target_feature": "electric_vehicle_storage", "start_time_step": 27016, "end_time_step": 27031, "mode": "dropout"},
                 {"event_id": "service_charger_outage", "module": "asset", "target_type": "charger", "target_id": f"{_member_id(71)}/{_charger_id(71, 1)}", "target_feature": "both", "start_time_step": 27008, "end_time_step": 27047, "mode": "unavailable", "replacement_value": -9999.0},
                 {"event_id": "stationary_storage_outage", "module": "asset", "target_type": "storage", "target_id": f"{_member_id(1)}/electrical_storage", "target_feature": "both", "start_time_step": 27016, "end_time_step": 27047, "mode": "unavailable", "replacement_value": -9999.0},
@@ -1838,18 +1864,7 @@ def build_schema(
             "price_unpublished_fallback": "daily_persistence",
             "price_horizon_steps": [4, 24, 96],
         },
-        "community_market": {
-            "enabled": True,
-            "local_price_ratio_to_grid_import": 0.8,
-            "intra_community_sell_ratio": 0.8,
-            "grid_export_price": 0.0,
-            "import_member_weights": {member_id: 1.0 for member_id in member_by_id},
-            "counterfactual": "grid_only",
-            "kpis": {
-                "community_local_traded_enabled": True,
-                "community_self_consumption_enabled": True,
-            },
-        },
+        "community_market": community_market_config(member_by_id),
         "electric_vehicles_def": ev_definitions,
         "buildings": buildings,
         "render_file_format": "parquet",

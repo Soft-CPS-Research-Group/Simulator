@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Tuple
 
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -37,6 +36,8 @@ def _new_env(args: argparse.Namespace, *, render_directory: Path | None = None) 
         "central_agent": True,
         "episode_time_steps": args.episode_steps,
         "seconds_per_time_step": args.seconds,
+        # --seconds may differ from the dataset step: keep the compressed time of CityLearn 3.6.0.
+        "time_step_ratio_mode": "compress",
         "random_seed": args.seed,
         "render_mode": "none",
         "debug_timing": False,

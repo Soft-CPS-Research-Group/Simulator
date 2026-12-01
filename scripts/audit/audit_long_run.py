@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 import csv
-import datetime as dt
 import hashlib
 import json
 import os
@@ -230,7 +229,7 @@ def run(args):
             writer=csv.writer(stream);writer.writerow(['global_step','active_members','net_kwh','cost_eur','outage_members'])
             phase='dispatch';report['phase']=phase;save()
             while not env.terminated:
-                t=env.time_step;buildings=list(env.buildings)
+                t=env.time_step;list(env.buildings)
                 current_interval=args.start+t
                 if env.topology_version!=last_topology_version:
                     collect_batteries();last_topology_version=env.topology_version
@@ -239,8 +238,9 @@ def run(args):
                 if not np.isfinite(reward).all():raise AssertionError('Non-finite reward')
                 if meters.steps!=before+1:raise AssertionError('Exactly one executed meter sample required per transition')
                 writer.writerow(observer.row)
-                if truncated and not terminated:raise AssertionError('Unexpected truncated episode')
-                if meters.steps % args.block_steps==0 or terminated:
+                # The window ends at a time limit, which step() reports as truncation; it must coincide with env.done.
+                if (terminated or truncated)!=env.done:raise AssertionError('Episode end flags disagree with env.done')
+                if meters.steps % args.block_steps==0 or terminated or truncated:
                     now=time.monotonic();collect_batteries();ledger=env._provenance_service
                     aggregates=[ledger.sources,ledger.sinks,ledger.internal_transfers,[s.bag for s in ledger.stocks.values()]]
                     block=dict(completed_intervals=meters.steps,global_last_executed=args.start+t,

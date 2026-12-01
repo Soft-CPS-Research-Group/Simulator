@@ -8,6 +8,7 @@
   "rolling_episode_split": false,
   "random_episode_split": false,
   "seconds_per_time_step": 900.0,
+  "start_date": "2025-01-01",
   "observations": {
     "month": {
       "active": true,
@@ -177,7 +178,7 @@
     }
   },
   "agent": {
-    "type": "citylearn.agents.base.BaselineAgent",
+    "type": "citylearn.agents.base.NoControlAgent",
     "attributes": null
   },
   "reward_function": {

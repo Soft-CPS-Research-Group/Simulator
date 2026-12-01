@@ -13,7 +13,6 @@ from prepare_portugal_reference import (
     price_forecasts,
     ROOT,
 )
-from portugal_site_calendar import service_hours
 
 
 def test_both_source_timezones_preserve_dst_hours():

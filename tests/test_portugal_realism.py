@@ -95,7 +95,11 @@ def test_event_years_are_not_replayed_and_true_sensor_dependencies_stay_joint(fa
     assert local.cause_id.nunique() > 2
     assert local.start_time_step.nunique() > 2
     for _, group in local.groupby("cause_id"):
-        assert {"community_pv_power_kw", "community_pv_energy_kwh_step"} <= set(group.loc[group.target_type.eq("district"), "target_feature"])
+        # CityLearn 3.9 removes the duplicate per-step energy channel from the district table.
+        channels = set(zip(group.target_type, group.target_feature))
+        assert {("district", "community_pv_power_kw"), ("building", "pv_power_kw"),
+                ("pv", "generation_power_kw")} <= channels
+        assert ("district", "community_pv_energy_kwh_step") not in channels
     assert s["robustness"]["agent_observation_contract"]["mode"] == "known_faults"
 
 

@@ -1,0 +1,67 @@
+"""Versioned physics definitions.
+
+A physics version fixes the device and building physics a simulation uses, so that results stay
+reproducible when a correction changes simulated values. A run selects a version with the
+``physics_version`` schema key or the :py:class:`citylearn.citylearn.CityLearnEnv` argument of the
+same name; the argument takes precedence. Runs record it in their metadata.
+
+Versions
+--------
+2
+    The only version. Version 1, the physics of CityLearn 3.6.0, was removed in CityLearn 3.8.1
+    (#466); CityLearn 3.7 reproduces it. Version 2 has the corrections of tracking issue #226, theme 4:
+
+    * the away-from-charger SOC drift of an EV keeps that step's standby loss (#236);
+    * HVAC demand caps convert the requested energy to power before comparing it with the device's
+      available power, which matters for steps longer than one hour (#235);
+    * storage-tank autosizing covers one hour of peak demand power, and PV autosizing groups years
+      and resamples the PVWatts output at the dataset resolution, which matters for sub-hourly
+      data (#233).
+    * battery discharge is limited by `Battery.discharge_power_curve`, flat at the nominal power by
+      default, instead of the charging curve `capacity_power_curve` (#227);
+    * during an outage the battery discharges after the step's thermal demand and thermal storage
+      discharges and only up to the islanded load that PV leaves (#229);
+    * electrical-service headroom is shared among the powers devices can draw, not the raw requests
+      (#231), after the thermal and non-shiftable updates, and the recorded power, headroom and
+      violation come from the settled import (#230);
+    * a deferrable cycle starts on the current step's information only, and an outage that later
+      cuts its supply stops it (#232);
+    * the entity observations of a battery's energy to full and charge headroom stop at its degraded
+      capacity, where `Battery.charge` stops, instead of at its nominal capacity;
+    * occupant set-point changes stop at
+      `LogisticRegressionOccupantInteractionBuilding.set_point_limits`, [15, 30] C by default (#352);
+    * each SOC column of a charger file has one unit, percent if any value is above 1, decided
+      from the whole column, so 1 in a percent column is 1 % and not 100 % (#368);
+    * a charger without `max_discharging_power` cannot discharge (V2G off), and one without
+      `max_charging_power` charges up to its `nominal_power` (#369);
+    * flat actions outside the action space, and flat vectors sent to an entity environment, are
+      clipped to the space, as entity table and map payloads always were;
+    * the flat deferrable `*_kwh` observations are bounded by the appliances' cycle energies instead
+      of the placeholder [-1, 1e6], which normalisation turned into constants.
+"""
+
+from typing import Any
+
+from citylearn.internal.versions import parse_version
+
+PHYSICS_VERSIONS = (2,)
+#: Versions removed in CityLearn 3.8.1 (#466).
+REMOVED_PHYSICS_VERSIONS = (1,)
+LATEST_PHYSICS_VERSION = 2
+DEFAULT_PHYSICS_VERSION = LATEST_PHYSICS_VERSION
+
+
+def resolve_physics_version(value: Any = None, path: str = 'physics_version') -> int:
+    """Return the physics version selected by `value`, or the default when `value` is ``None``.
+
+    Parsed by :py:func:`citylearn.internal.versions.parse_version`.
+
+    Raises
+    ------
+    ValueError
+        If `value` is not one of :py:data:`PHYSICS_VERSIONS`.
+    """
+
+    return parse_version(
+        value, PHYSICS_VERSIONS, path, default=DEFAULT_PHYSICS_VERSION, removed=REMOVED_PHYSICS_VERSIONS,
+    )

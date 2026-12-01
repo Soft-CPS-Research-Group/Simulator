@@ -91,6 +91,44 @@ def test_website_omits_repository_translation_links():
     assert "guides/retired_datasets" not in index
 
 
+def _markdown_anchors(path):
+    """GitHub heading slugs of a Markdown file, ignoring fenced code."""
+    anchors, seen, in_code = set(), {}, False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+            continue
+        match = None if in_code else re.match(r"#{1,6} (.*)", line)
+        if match:
+            text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", match.group(1).strip().replace("`", "").lower())
+            slug = re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+            anchors.add(slug if slug not in seen else f"{slug}-{seen[slug]}")
+            seen[slug] = seen.get(slug, 0) + 1
+    return anchors
+
+
+def test_portuguese_guides_cover_english_guides():
+    english = {path.name for path in (ROOT / "docs").glob("*.md")}
+    portuguese = {path.name for path in (ROOT / "docs/pt").glob("*.md")} - {"README.md"}
+    readme = (ROOT / "docs/pt/README.md").read_text(encoding="utf-8")
+    english_only = set(re.findall(r"^[-] \[.*?\]\(\.\./([^/()]+\.md)\)$", readme, flags=re.M))
+    assert english == portuguese | english_only
+    assert all(f"]({name})" in readme for name in portuguese)
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "docs/pt").glob("*.md")), ids=lambda path: path.name)
+def test_portuguese_guide_links_resolve(path):
+    text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
+    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+        if re.match(r"[a-z]+:", target):
+            continue
+        file, _, anchor = target.partition("#")
+        destination = (path.parent / file).resolve() if file else path
+        assert destination.exists(), target
+        if anchor and destination.suffix == ".md":
+            assert anchor in _markdown_anchors(destination), target
+
+
 @pytest.mark.parametrize("central_agent", [False, True])
 def test_custom_controller_and_reward(central_agent, monkeypatch, tmp_path):
     from examples.custom_controller import GridImportReward, run
@@ -213,7 +251,7 @@ def test_load_environment_notebook(monkeypatch, tmp_path):
     assert scope["env"].central_agent is True
 
 
-@pytest.mark.parametrize("name", ["quickstart", "load_environment", "cli"])
+@pytest.mark.parametrize("name", ["controller_examples", "load_environment", "cli", "rl_training", "rllib_training"])
 def test_tutorials_have_no_stale_outputs(name):
     notebook = json.loads((ROOT / "examples" / f"{name}.ipynb").read_text(encoding="utf-8"))
     for cell in notebook["cells"]:
@@ -239,3 +277,230 @@ def test_v3_citation_added_alongside_v2():
     assert "@article{doi:10.1080/19401493.2024.2418813," in index
     assert ":start-at: @misc{fonseca2026citylearnv3," in index
     assert "fonseca2026citylearnv3" in (ROOT / "docs/source/publications.rst").read_text(encoding="utf-8")
+
+
+def printed_values(text):
+    """KPI name -> value of a printed `cost_function`/`value` table."""
+    rows = [line.split() for line in text.strip().splitlines()[1:]]
+    return {name: float(value) for name, value in rows}
+
+
+@pytest.mark.parametrize("example", ["first_simulation", "compare_with_business_as_usual"])
+def test_quickstart_examples_print_the_documented_output(example, monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    exec(compile((ROOT / "examples" / (example + ".py")).read_text(encoding="utf-8"), example + ".py", "exec"), {})
+    documented = printed_values((ROOT / "examples" / (example + ".out")).read_text(encoding="utf-8"))
+    printed = printed_values(capsys.readouterr().out)
+    assert printed.keys() == documented.keys()
+    for name, value in documented.items():
+        assert printed[name] == pytest.approx(value, rel=1.0e-5, abs=1.0e-6), name
+    quickstart = (ROOT / "docs/source/quickstart.rst").read_text(encoding="utf-8")
+    assert f"../../examples/{example}.py" in quickstart
+    assert f"../../examples/{example}.out" in quickstart
+
+
+def test_scorecard_selects_the_default_rows_in_order():
+    import pandas as pd
+    from citylearn.citylearn import CityLearnEnv
+
+    names = CityLearnEnv.SCORECARD_DEFAULT_KPIS
+    kpis = pd.DataFrame({
+        "cost_function": ["not_a_scorecard_kpi", names[1], names[0], names[0], "building_cost_total_control_eur"],
+        "value": [1.0, 2.0, 3.0, 4.0, 5.0],
+        "name": ["District", "District", "District", "District", "Building_1"],
+        "level": ["district", "district", "district", "district", "building"],
+    })
+    # scorecard() only reads its argument, so it can be called on the class with any env instance.
+    env = object.__new__(CityLearnEnv)
+    selected = CityLearnEnv.scorecard(env, kpis)
+    assert list(selected.columns) == list(kpis.columns)
+    assert list(selected["cost_function"][:3]) == [names[0], names[0], names[1]]
+    assert "not_a_scorecard_kpi" not in set(selected["cost_function"])
+    assert set(CityLearnEnv.scorecard(env, kpis, level="building")["level"]) == {"building"}
+    with pytest.raises(ValueError):
+        CityLearnEnv.scorecard(env, kpis, level="portfolio")
+    with pytest.raises(TypeError):
+        CityLearnEnv.scorecard(env, kpis, include_business_as_usual=False)
+
+
+def test_dataset_catalogue_lists_every_public_dataset():
+    spec = importlib.util.spec_from_file_location("citylearn_guides", ROOT / "docs/source/_ext/citylearn_guides.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    rows = {row["name"]: row for row in module.dataset_catalogue_rows(ROOT)}
+    assert set(rows) == {path.parent.name for path in (ROOT / "data/datasets").glob("*/schema.json")}
+    plus_evs = rows["citylearn_challenge_2022_phase_all_plus_evs"]
+    assert (plus_evs["buildings"], plus_evs["evs"], plus_evs["step"], plus_evs["format"]) == (17, 8, "1 h", "CSV")
+    assert {"EVs", "flexible appliances", "batteries"} <= set(plus_evs["features"])
+    assert rows["pt_rec_4"]["format"] == "Parquet (pyarrow)" and "community market" in rows["pt_rec_4"]["features"]
+    assert "dynamic topology" in rows["citylearn_three_phase_dynamic_topology_demo"]["features"]
+    assert "demand response" in rows["citylearn_challenge_2022_phase_all_demand_response"]["features"]
+    assert "power outages" in rows["citylearn_challenge_2023_phase_1"]["features"]
+    page = module.dataset_catalogue(ROOT)
+    assert all(f"| `{name}` |" in page for name in rows)
+
+
+ENTITY_MAP_PAGES = [
+    "docs/interfaces_flat_entity.md", "docs/actions_reference.md",
+    "docs/pt/interfaces_flat_entity.md", "docs/pt/actions_reference.md",
+]
+
+
+@pytest.fixture(scope="module")
+def plus_evs_entity_env():
+    from citylearn.citylearn import CityLearnEnv
+    env = CityLearnEnv(
+        str(ROOT / "data/datasets/citylearn_challenge_2022_phase_all_plus_evs/schema.json"),
+        interface="entity", simulation_start_time_step=0, simulation_end_time_step=3, episode_time_steps=4,
+    )
+    try:
+        yield env
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("page", ENTITY_MAP_PAGES)
+def test_documented_entity_action_map_ids_run(page, plus_evs_entity_env):
+    """The entity "map" examples use real ids (``<building>/<device>``) that the parser accepts."""
+    blocks = [block for block in python_blocks(ROOT / page) if '"map"' in block]
+    assert blocks, page
+    env = plus_evs_entity_env
+    for block in blocks:
+        scope = {}
+        exec(compile(block, page, "exec"), scope)
+        action_map = scope["actions"]["map"]
+        for key in action_map:
+            kind, entity_id = key.split(":", 1)
+            assert entity_id in env.entity_specs["actions"][kind]["ids"], (page, key)
+        env.reset()
+        env.step(scope["actions"])
+
+
+def test_markdown_tables_are_not_split_by_blank_lines():
+    """A blank line inside a table turns the rows after it into plain text."""
+    separator = re.compile(r"^\|\s*:?-{3,}")
+    problems = []
+    for path in sorted((ROOT / "docs").rglob("*.md")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        fenced = False
+        for index, line in enumerate(lines):
+            if line.startswith("```"):
+                fenced = not fenced
+            if fenced or index < 2:
+                continue
+            if line.startswith("|") and not lines[index - 1].strip() and lines[index - 2].startswith("|"):
+                following = lines[index + 1] if index + 1 < len(lines) else ""
+                if not separator.match(following):
+                    problems.append(f"{path.relative_to(ROOT)}:{index + 1}")
+    assert problems == []
+
+
+def _synchronization_settings(path, heading):
+    section = path.read_text(encoding="utf-8").split(heading, 1)[1].split("\n## ", 1)[0]
+    return [re.findall(r"`([a-z_]+)`", line) for line in section.splitlines() if line.startswith("| ")][1:]
+
+
+def test_multi_community_synchronization_table_matches_in_portuguese():
+    english = _synchronization_settings(ROOT / "docs/multi_community_reference.md", "## Synchronization Contract")
+    portuguese = _synchronization_settings(ROOT / "docs/pt/multi_community_reference.md", "## Contrato de sincronização")
+    assert english == portuguese
+    assert ["evaluation_window"] in english
+
+
+@pytest.mark.parametrize("page, portfolio", [
+    ("docs/kpis_reference.md", "**Portfolio.**"),
+    ("docs/pt/kpis_reference.md", "**Portefólio.**"),
+])
+def test_kpi_reference_sections_are_whole(page, portfolio):
+    """Each KPI family has one portfolio paragraph, and every heading starts a new block."""
+    lines = (ROOT / page).read_text(encoding="utf-8").splitlines()
+    fenced = False
+    sections = {}
+    current = None
+    for index, line in enumerate(lines):
+        if line.startswith("```"):
+            fenced = not fenced
+        if fenced:
+            continue
+        if line.startswith("#"):
+            assert index == 0 or not lines[index - 1].strip(), f"{page}:{index + 1} heading without a blank line"
+        if line.startswith("## "):
+            current = line
+        if line.startswith(portfolio):
+            sections[current] = sections.get(current, 0) + 1
+    assert sections
+    assert {name: count for name, count in sections.items() if count > 1} == {}
+
+
+@pytest.mark.parametrize("directory", ["docs", "docs/pt"])
+def test_comparison_example_pairs_runs_with_an_experiment_identity(directory, monkeypatch, tmp_path, capsys):
+    """compare_exports needs set_experiment_identity(); the documented example must pair its two runs."""
+    monkeypatch.chdir(tmp_path)
+    block = next(b for b in python_blocks(ROOT / directory / "running_simulations.md") if "compare_exports" in b)
+    assert "set_experiment_identity(" in block
+    scope = {}
+    exec(compile(block, "running_simulations.md", "exec"), scope)
+    report = scope["report"]
+    assert (report["status"], report["missing_evidence"], report["mismatches"]) == ("paired", [], [])
+    assert capsys.readouterr().out.strip() == "paired [] []"
+
+
+@pytest.mark.parametrize("page", [
+    "docs/running_simulations.md", "docs/pt/running_simulations.md",
+    "docs/schema_reference.md", "docs/pt/schema_reference.md", "docs/source/python_api.rst",
+])
+def test_experiment_identity_is_documented(page):
+    assert "set_experiment_identity" in (ROOT / page).read_text(encoding="utf-8")
+
+
+def test_quickstart_examples_and_scorecard_use_canonical_kpis():
+    legacy_ev = "ev_performance_departure_min_acceptable_feasible_ratio"
+    canonical_ev = "district_ev_departure_audit_min_acceptable_service_feasible_ratio"
+    for rel in ("README.md", "examples/first_simulation.py", "examples/first_simulation.out", "examples/rl_training.ipynb"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert legacy_ev not in text, rel
+        assert canonical_ev in text, rel
+
+    legacy_appliance = "deferrable_appliance_service_service_level_ratio"
+    canonical_appliance = "district_deferrable_appliance_audit_resolved_completion_ratio"
+    for rel in ("docs/scorecard.md", "docs/pt/scorecard.md"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert legacy_appliance not in text, rel
+        assert canonical_appliance in text, rel
+
+
+def test_entity_contract_and_bundles_docs_are_complete():
+    from citylearn.internal.entity_interface import CityLearnEntityInterfaceService
+    from citylearn.internal.entity_layout import EntityMetaSpace
+
+    contract_rst = (ROOT / "docs/source/overview/entity_v1_contract.rst").read_text(encoding="utf-8")
+    assert '"deferrable_appliance"' in contract_rst
+    assert '"building_to_deferrable_appliance"' in contract_rst
+    for key in EntityMetaSpace.REQUIRED_KEYS:
+        assert f'"{key}"' in contract_rst
+
+    expected_bundles = {
+        CityLearnEntityInterfaceService.BASE_BUNDLE,
+        *CityLearnEntityInterfaceService.DEFAULT_OBSERVATION_BUNDLES.keys(),
+    }
+    for rel in ("docs/interfaces_flat_entity.md", "docs/pt/interfaces_flat_entity.md"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert '"seconds_per_time_step"' in text, rel
+        for bundle in expected_bundles:
+            assert f"`{bundle}`" in text, (rel, bundle)
+
+
+def test_quickstart_documents_all_evaluate_v2_columns():
+    from citylearn.internal.kpi_catalogue import METADATA_COLUMNS
+
+    quickstart = (ROOT / "docs/source/quickstart.rst").read_text(encoding="utf-8")
+    for column in ("cost_function", "value", "name", "level", *METADATA_COLUMNS):
+        assert f"``{column}``" in quickstart
+
+
+@pytest.mark.parametrize("rel", ["docs/portugal_rec_datasets.md", "docs/pt/portugal_rec_datasets.md"])
+def test_portugal_rec_docs_clarify_contract_version_vs_edition(rel):
+    text = (ROOT / rel).read_text(encoding="utf-8")
+    assert "dataset_contract_version" in text
+    assert "portugal-native-2023-2024-v3.3" in text
+    assert "v3.4" in text
