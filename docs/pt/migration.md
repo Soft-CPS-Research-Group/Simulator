@@ -77,6 +77,19 @@ As secções seguintes detalham as migrações do CityLearn. As
 [notas de versão do CityLearn](https://github.com/citylearn-project/CityLearn/blob/v3.9.2/docs/pt/releases.md)
 cobrem as alterações posteriores até à 3.9.2.
 
+## Atualizar da 2.1.1 para a 2.2.0 do SoftCPS
+
+O SoftCPS 2.2.0 usa o motor do CityLearn 3.5.0. Substitua os nomes
+`rec_pt_2023_*_v2` pelos nomes `pt_rec_*` equivalentes e atualize os
+caminhos dos schemas de avaliação. A
+[tabela de migração dos datasets](releases.md#v220--2026-11-17--alinhada-com-o-citylearn-350)
+lista a correspondência completa.
+
+Volte a correr o controlador e a referência BAU na mesma janela. A referência
+passou a usar `BusinessAsUsualAgent` e os KPIs relativos ao BAU podem mudar.
+Os controladores por regras da 2.2.0 incluem `RBCBasicPolicy`,
+`RBCSmartPolicy` e `RBCCommunityPolicy`.
+
 ## Atualizar da 3.6.0 para a 3.7.0
 
 ### Cache de datasets identificada pelo conteúdo

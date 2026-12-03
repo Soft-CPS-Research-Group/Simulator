@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT/'docs'/'source'/'installation.rst'
 # requirements.txt package -> table column holding its version specifier ("any" when unpinned).
 UNRELEASED = 'Unreleased'
-UPSTREAM_VERSION = '3.9.2'
+UPSTREAM_VERSION = '3.9.3'
 COLUMNS = {'numpy': 'NumPy', 'scikit-learn': 'scikit-learn', 'torch': 'PyTorch'}
 
 

@@ -9,6 +9,29 @@ compatibilidade, alterações de contratos e âmbito da validação.
 
 Responsavel default por releases deste fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.0.1 — 2026-12-03
+
+Esta versão corretiva alinha o SoftCPS REC Simulator com o
+[CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3).
+Instale o pacote `softcpsrecsimulator` e use `citylearn` nos imports e na CLI.
+
+- Corrige a contabilização dos equipamentos térmicos, os limites de baterias e
+  a exequibilidade do carregamento de VE. Alarga as verificações de conservação
+  e de funcionamento durante cortes de energia.
+- Corrige o feedback das ações, as falhas de equipamentos, a topologia
+  dinâmica e a execução de vários passos com `step_many()`. Atualiza as
+  recompensas, as referências e os KPIs afetados.
+- Esta versão usa os mesmos datasets. Volte a correr o controlador e a referência
+  em conjunto para comparar resultados afetados por estas correções.
+
+Quatro simulações coincidiram com o CityLearn 3.9.3 ao longo de 244 transições
+e nos KPIs finais. Passaram 131 testes selecionados em cada versão do NumPy
+(1 e 2), as auditorias de contrato entity e de paridade, e os episódios
+curtos nos 20 datasets SoftCPS. O wheel instalado exportou resultados fora
+do checkout.
+
+[Alterações do CityLearn da 3.9.2 para a 3.9.3](https://github.com/citylearn-project/CityLearn/compare/v3.9.2...v3.9.3)
+
 ## v3.0.0 — 2026-12-01
 
 O SoftCPS REC Simulator está alinhado com o
@@ -125,7 +148,7 @@ adicionais do SoftCPS. O import Python continua a ser `citylearn`.
   ignorada pelo Git, enquanto os datasets distribuídos coincidem com os do
   CityLearn 3.5.0. Os testes do gerador que precisam dessa cópia são ignorados
   sem ela; os restantes correm sobre os `pt_rec_*`. Ver o
-  [guia de migração](../migration.md#upgrade-from-softcps-211-to-220).
+  [guia de migração](migration.md#atualizar-da-211-para-a-220-do-softcps).
 - A validação incluiu:
   - **Testes:** 1.741 passaram e 35 foram ignorados. Desses, 34 são testes do gerador de Portugal que precisam da cópia local `rec_pt_2023_*_v2` e um é exclusivo de Windows. Com os pacotes da 2.1.1 presentes como essa cópia, os 149 testes de Portugal passaram. O `test_energy_provenance_toggle` falhou uma vez com quatro workers em paralelo e passou quando repetido sozinho. A fixture copia o dataset para a cache partilhada do utilizador, o que cria uma corrida entre workers; a fixture do CityLearn é igual.
   - **Auditoria e pacote:** a auditoria completa passou: 16 cenários físicos, contratos entity, os 61 datasets incluídos e paridade. O wheel e o sdist passaram o `twine check`. O wheel instalado passou a verificação de exportação de KPIs, BAU e manifesto fora do checkout.
