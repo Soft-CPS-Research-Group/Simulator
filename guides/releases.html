@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Releases &mdash; SoftCPS REC Simulator 3.0.0 documentation</title>
+  <title>Releases &mdash; SoftCPS REC Simulator 3.0.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -18,7 +18,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=acc74ff5"></script>
+      <script src="../_static/documentation_options.js?v=08bfcbec"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -102,6 +102,7 @@
 <li class="toctree-l1"><a class="reference internal" href="developer_guide.html">Developer Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="publishing.html">Publishing Guide</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Releases</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#v3-0-1-2026-12-03">v3.0.1 — 2026-12-03</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v3-0-0-2026-12-01">v3.0.0 — 2026-12-01</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#validation">Validation</a></li>
 </ul>
@@ -182,7 +183,7 @@
   <p><span class="citylearn-version-switcher" hidden>Version:
   <select id="citylearn-version-select" data-release="true"
           aria-label="Documentation version" style="margin-right: 1em;"></select></span>
-  This is the documentation of CityLearn 3.0.0<span id="citylearn-version-badge"></span>. Use the version
+  This is the documentation of CityLearn 3.0.1<span id="citylearn-version-badge"></span>. Use the version
   selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
   development documentation (<code>dev</code>).</p>
 </div>
@@ -196,6 +197,26 @@ publication procedure are maintained in the <a class="reference internal" href="
 Historical validation links point to immutable evidence in Git history; they
 describe the scope of that release rather than a new execution on this checkout.</p>
 <p>Default release owner for this fork: <a class="reference external" href="https://github.com/calofonseca">&#64;calofonseca</a>.</p>
+<section id="v3-0-1-2026-12-03">
+<span id="v301--2026-12-03"></span><h2>v3.0.1 — 2026-12-03<a class="headerlink" href="#v3-0-1-2026-12-03" title="Link to this heading"></a></h2>
+<p>This patch aligns SoftCPS REC Simulator with
+<a class="reference external" href="https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3">CityLearn 3.9.3</a>
+(commit <code class="docutils literal notranslate"><span class="pre">933ddb589b6adf623e3579eeac53b57bbca3b5b7</span></code>). Install it as
+<code class="docutils literal notranslate"><span class="pre">softcpsrecsimulator</span></code> and use <code class="docutils literal notranslate"><span class="pre">citylearn</span></code> for Python imports and the CLI.</p>
+<ul class="simple">
+<li><p>Corrected thermal equipment accounting, battery limits and EV charging
+feasibility, and expanded the checks for conservation and outage operation.</p></li>
+<li><p>Fixed action feedback, device faults, dynamic topology and batched stepping
+with <code class="docutils literal notranslate"><span class="pre">step_many()</span></code>. Updated the affected rewards, reference controllers and KPIs.</p></li>
+<li><p>This patch uses the same shared and SoftCPS-specific datasets. Re-run the
+controller and its reference together when comparing affected results.</p></li>
+</ul>
+<p>Four simulations matched CityLearn 3.9.3 across 244 transitions and final KPIs.
+The focused suite passed 131 tests under each of NumPy 1 and 2. The entity
+contract and parity audits passed, as did short episodes on all 20 SoftCPS
+datasets and an installed-wheel export outside the checkout.</p>
+<p><a class="reference external" href="https://github.com/citylearn-project/CityLearn/compare/v3.9.2...v3.9.3">CityLearn changes from 3.9.2 to 3.9.3</a></p>
+</section>
 <section id="v3-0-0-2026-12-01">
 <span id="v300--2026-12-01"></span><h2>v3.0.0 — 2026-12-01<a class="headerlink" href="#v3-0-0-2026-12-01" title="Link to this heading"></a></h2>
 <p>SoftCPS REC Simulator is aligned with

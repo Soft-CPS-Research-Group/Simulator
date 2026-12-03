@@ -7,6 +7,27 @@ describe the scope of that release rather than a new execution on this checkout.
 
 Default release owner for this fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.0.1 — 2026-12-03
+
+This patch aligns SoftCPS REC Simulator with
+[CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3)
+(commit `933ddb589b6adf623e3579eeac53b57bbca3b5b7`). Install it as
+`softcpsrecsimulator` and use `citylearn` for Python imports and the CLI.
+
+- Corrected thermal equipment accounting, battery limits and EV charging
+  feasibility, and expanded the checks for conservation and outage operation.
+- Fixed action feedback, device faults, dynamic topology and batched stepping
+  with `step_many()`. Updated the affected rewards, reference controllers and KPIs.
+- This patch uses the same shared and SoftCPS-specific datasets. Re-run the
+  controller and its reference together when comparing affected results.
+
+Four simulations matched CityLearn 3.9.3 across 244 transitions and final KPIs.
+The focused suite passed 131 tests under each of NumPy 1 and 2. The entity
+contract and parity audits passed, as did short episodes on all 20 SoftCPS
+datasets and an installed-wheel export outside the checkout.
+
+[CityLearn changes from 3.9.2 to 3.9.3](https://github.com/citylearn-project/CityLearn/compare/v3.9.2...v3.9.3)
+
 ## v3.0.0 — 2026-12-01
 
 SoftCPS REC Simulator is aligned with
