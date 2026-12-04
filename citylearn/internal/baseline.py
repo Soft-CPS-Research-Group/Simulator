@@ -436,6 +436,7 @@ class CityLearnBusinessAsUsualBaselineService:
 
         env = self.env
         schema = deepcopy(env.schema)
+        robust = False
         if isinstance(schema, dict):
             schema['render'] = False
             schema['render_mode'] = 'none'
@@ -478,10 +479,10 @@ class CityLearnBusinessAsUsualBaselineService:
         simulation_start, simulation_end = start, end
 
         solar_generation = (getattr(env, '_constructor_overrides', None) or {}).get('solar_generation')
-        if self._autosizes_equipment(schema, building_names, solar_generation):
-            # Autosizing (batteries, PV, heat pumps, storage) reads the whole loaded data window, so
-            # loading only this episode sizes different equipment than the evaluated env. Load the
-            # source's window instead; the one explicit split still restricts the run to the episode.
+        if robust or self._autosizes_equipment(schema, building_names, solar_generation):
+            # Autosizing and some observation channels (e.g. incoming EVs) depend on the loaded data
+            # window. Keep it when robustness validates those channels against the event schedule.
+            # The explicit split still restricts playback to the evaluated episode.
             simulation_start = int(getattr(tracker, 'simulation_start_time_step', start))
             simulation_end = int(getattr(tracker, 'simulation_end_time_step', end))
         elif (

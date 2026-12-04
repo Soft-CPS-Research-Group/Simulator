@@ -722,6 +722,33 @@ def test_business_as_usual_reference_accepts_entity_only_targets_with_static_top
         env.close()
 
 
+@pytest.mark.parametrize("include_business_as_usual", [False, True])
+def test_bau_preserves_robustness_targets_outside_the_episode(tmp_path: Path, include_business_as_usual: bool):
+    schema = _copy_schema(tmp_path, interface="entity")
+    schema["observations"]["incoming_electric_vehicle_at_charger_estimated_soc_arrival"] = {"active": True}
+    _write_events(schema, [_event(
+        target_type="charger",
+        target_id="Building_1/charger_1_1",
+        target_feature="incoming_ev_estimated_soc_arrival",
+        start=6,
+        end=6,
+        mode="bias",
+        value=-0.05,
+    )])
+    # The charger has an incoming EV at step 6, outside the selected episode.
+    env = CityLearnEnv(_clean_schema(schema), episode_time_steps=[(0, 3)], random_seed=0,
+                       render_mode="none", export_kpis_on_episode_end=False)
+    try:
+        env.reset()
+        while not (env.terminated or env.truncated):
+            env.step(_zero_actions(env))
+        kpis = env.evaluate_v2(include_business_as_usual=include_business_as_usual)
+        assert not kpis.empty
+        assert env.episode_tracker.episode_end_time_step == 3
+    finally:
+        env.close()
+
+
 def test_observation_only_robustness_keeps_reward_on_real_state(tmp_path: Path):
     schema = _copy_schema(tmp_path, name="reward_real_state")
     _write_events(schema, [_event(replacement_value=-9999.0)])
