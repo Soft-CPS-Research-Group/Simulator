@@ -161,7 +161,7 @@ CPU, and NumPy 1 and 2 wheels ship different OpenBLAS releases.
 Version compatibility
 =====================
 
-SoftCPS 3.0.1 and 3.0.0 use the CityLearn 3.9.3 and 3.9.2 requirements shown below.
+SoftCPS 3.0.2, 3.0.1 and 3.0.0 use the CityLearn 3.9.3 and 3.9.2 requirements shown below.
 SoftCPS 2.2.0 aligns with CityLearn 3.5.0.
 
 The base requirements of the corresponding CityLearn releases, from its ``requirements.txt`` and

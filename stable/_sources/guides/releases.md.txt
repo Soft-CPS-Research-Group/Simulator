@@ -7,6 +7,38 @@ describe the scope of that release rather than a new execution on this checkout.
 
 Default release owner for this fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.0.2 — 2026-12-04
+
+This patch builds on [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3)
+to fix cropped simulation windows and reduce native BAU reference overhead on
+large disturbance schedules. Install it as `softcpsrecsimulator` and use
+`citylearn` for Python imports and the CLI.
+
+- Stabilised the `charger` incoming EV observation catalogue and relational
+  edges across cropped `[simulation_start_time_step, simulation_end_time_step]`
+  windows by detecting `electric_vehicle_charger_state == 2` over each full
+  charger series file, including dynamic-topology member pools.
+- Preserved the evaluated simulation window in robust native BAU sidecars and
+  scoped cropped-window target validation to events intersecting the loaded
+  window while validating all declared events on full-history loads and
+  keeping absolute dataset steps intact.
+- Indexed robustness target and column matching across target validation,
+  entity and flat `observation_space` bounds, action-history tracking and
+  `evaluate_v2()` metadata attachment, preserving observation bounds and BAU
+  charging trajectories bit for bit.
+
+On `stage6_large_60_combined_r1` (66 buildings, 217,372 events, loaded window
+`0..35039`, episode `3449..3454`, seed `22`), environment initialisation dropped
+from 59.36 s to 9.53 s, entity `observation_space` construction dropped from
+29.86 s to 0.85 s, and `evaluate_v2(include_business_as_usual=True)` completed
+in 27.80 s with identical bounds, byte-identical BAU charging series and
+identical KPIs. Validation passed across the full test suite (3,771 passed,
+42 skipped), the strict `physics`, `entity_contract`, `datasets` (61 bundled
+datasets and 18 Portuguese winter/summer windows) and `refactor_parity` audits,
+the CI performance smoke check, cropped-window rollouts with native BAU
+evaluation across all 93 thesis, replay, validation, scaling and library
+schemas, `twine check` and an installed-wheel export outside the checkout.
+
 ## v3.0.1 — 2026-12-03
 
 This patch aligns SoftCPS REC Simulator with

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Releases &mdash; SoftCPS REC Simulator 3.0.1 documentation</title>
+  <title>Releases &mdash; SoftCPS REC Simulator 3.0.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -18,7 +18,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=08bfcbec"></script>
+      <script src="../_static/documentation_options.js?v=3f474186"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -102,6 +102,7 @@
 <li class="toctree-l1"><a class="reference internal" href="developer_guide.html">Developer Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="publishing.html">Publishing Guide</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Releases</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#v3-0-2-2026-12-04">v3.0.2 — 2026-12-04</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v3-0-1-2026-12-03">v3.0.1 — 2026-12-03</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v3-0-0-2026-12-01">v3.0.0 — 2026-12-01</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#validation">Validation</a></li>
@@ -183,7 +184,7 @@
   <p><span class="citylearn-version-switcher" hidden>Version:
   <select id="citylearn-version-select" data-release="true"
           aria-label="Documentation version" style="margin-right: 1em;"></select></span>
-  This is the documentation of CityLearn 3.0.1<span id="citylearn-version-badge"></span>. Use the version
+  This is the documentation of CityLearn 3.0.2<span id="citylearn-version-badge"></span>. Use the version
   selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
   development documentation (<code>dev</code>).</p>
 </div>
@@ -197,6 +198,38 @@ publication procedure are maintained in the <a class="reference internal" href="
 Historical validation links point to immutable evidence in Git history; they
 describe the scope of that release rather than a new execution on this checkout.</p>
 <p>Default release owner for this fork: <a class="reference external" href="https://github.com/calofonseca">&#64;calofonseca</a>.</p>
+<section id="v3-0-2-2026-12-04">
+<span id="v302--2026-12-04"></span><h2>v3.0.2 — 2026-12-04<a class="headerlink" href="#v3-0-2-2026-12-04" title="Link to this heading"></a></h2>
+<p>This patch builds on <a class="reference external" href="https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3">CityLearn 3.9.3</a>
+to fix cropped simulation windows and reduce native BAU reference overhead on
+large disturbance schedules. Install it as <code class="docutils literal notranslate"><span class="pre">softcpsrecsimulator</span></code> and use
+<code class="docutils literal notranslate"><span class="pre">citylearn</span></code> for Python imports and the CLI.</p>
+<ul class="simple">
+<li><p>Stabilised the <code class="docutils literal notranslate"><span class="pre">charger</span></code> incoming EV observation catalogue and relational
+edges across cropped <code class="docutils literal notranslate"><span class="pre">[simulation_start_time_step,</span> <span class="pre">simulation_end_time_step]</span></code>
+windows by detecting <code class="docutils literal notranslate"><span class="pre">electric_vehicle_charger_state</span> <span class="pre">==</span> <span class="pre">2</span></code> over each full
+charger series file, including dynamic-topology member pools.</p></li>
+<li><p>Preserved the evaluated simulation window in robust native BAU sidecars and
+scoped cropped-window target validation to events intersecting the loaded
+window while validating all declared events on full-history loads and
+keeping absolute dataset steps intact.</p></li>
+<li><p>Indexed robustness target and column matching across target validation,
+entity and flat <code class="docutils literal notranslate"><span class="pre">observation_space</span></code> bounds, action-history tracking and
+<code class="docutils literal notranslate"><span class="pre">evaluate_v2()</span></code> metadata attachment, preserving observation bounds and BAU
+charging trajectories bit for bit.</p></li>
+</ul>
+<p>On <code class="docutils literal notranslate"><span class="pre">stage6_large_60_combined_r1</span></code> (66 buildings, 217,372 events, loaded window
+<code class="docutils literal notranslate"><span class="pre">0..35039</span></code>, episode <code class="docutils literal notranslate"><span class="pre">3449..3454</span></code>, seed <code class="docutils literal notranslate"><span class="pre">22</span></code>), environment initialisation dropped
+from 59.36 s to 9.53 s, entity <code class="docutils literal notranslate"><span class="pre">observation_space</span></code> construction dropped from
+29.86 s to 0.85 s, and <code class="docutils literal notranslate"><span class="pre">evaluate_v2(include_business_as_usual=True)</span></code> completed
+in 27.80 s with identical bounds, byte-identical BAU charging series and
+identical KPIs. Validation passed across the full test suite (3,771 passed,
+42 skipped), the strict <code class="docutils literal notranslate"><span class="pre">physics</span></code>, <code class="docutils literal notranslate"><span class="pre">entity_contract</span></code>, <code class="docutils literal notranslate"><span class="pre">datasets</span></code> (61 bundled
+datasets and 18 Portuguese winter/summer windows) and <code class="docutils literal notranslate"><span class="pre">refactor_parity</span></code> audits,
+the CI performance smoke check, cropped-window rollouts with native BAU
+evaluation across all 93 thesis, replay, validation, scaling and library
+schemas, <code class="docutils literal notranslate"><span class="pre">twine</span> <span class="pre">check</span></code> and an installed-wheel export outside the checkout.</p>
+</section>
 <section id="v3-0-1-2026-12-03">
 <span id="v301--2026-12-03"></span><h2>v3.0.1 — 2026-12-03<a class="headerlink" href="#v3-0-1-2026-12-03" title="Link to this heading"></a></h2>
 <p>This patch aligns SoftCPS REC Simulator with
