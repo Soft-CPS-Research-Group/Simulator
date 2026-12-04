@@ -193,6 +193,11 @@ def load_chargers(loader: "CityLearnLoadingService", building_name, building_sch
                 soc_unit=soc_unit,
             )
             loader._set_time_step_offset(charger_simulation, schema['simulation_start_time_step'])
+            charger_simulation._source_filepath = charger_simulation_filepath
+            charger_simulation._loaded_full_file = (
+                charger_window is None
+                and bool(getattr(loader.env, '_full_dataset_window_loaded', False))
+            )
             if 'electric_vehicle_current_soc' in charger_simulation_file.columns:
                 current_soc_raw = pd.to_numeric(charger_simulation_file['electric_vehicle_current_soc'], errors='coerce').to_numpy(dtype='float32')
                 charger_simulation.electric_vehicle_current_soc = ChargerSimulation._normalize_soc_series(

@@ -3354,19 +3354,68 @@ class CityLearnEntityInterfaceService:
 
     def _detect_dataset_incoming_ev(self) -> bool:
         """Return True iff any charger simulation in the dataset contains state == 2 (incoming EV)."""
-        for building in self.env.buildings:
-            for charger in getattr(building, "electric_vehicle_chargers", None) or []:
+        seen_chargers = set()
+        charger_groups = [
+            getattr(building, "electric_vehicle_chargers", None) or ()
+            for building in (self.env.buildings or ())
+        ]
+        all_buildings = getattr(self.env, "_all_buildings", None)
+        if all_buildings:
+            charger_groups.extend(
+                getattr(building, "electric_vehicle_chargers", None) or ()
+                for building in all_buildings
+            )
+        if getattr(self.env, "topology_mode", "static") == "dynamic":
+            topology = getattr(self.env, "_topology_service", None)
+            initial_structures = getattr(topology, "_initial_building_structures", None)
+            if isinstance(initial_structures, Mapping):
+                charger_groups.extend(
+                    getattr(snapshot, "electric_vehicle_chargers", None) or ()
+                    for snapshot in initial_structures.values()
+                )
+
+        sims = []
+        for chargers in charger_groups:
+            for charger in chargers:
+                charger_key = id(charger)
+                if charger_key in seen_chargers:
+                    continue
+                seen_chargers.add(charger_key)
                 sim = getattr(charger, "charger_simulation", None)
                 if sim is None:
                     continue
+                dataset_flag = getattr(sim, "_dataset_has_incoming_state", None)
+                if dataset_flag is True:
+                    return True
                 raw = getattr(sim, "_electric_vehicle_charger_state", None)
                 if raw is None:
                     raw = getattr(sim, "electric_vehicle_charger_state", None)
-                if raw is None:
-                    continue
-                arr = np.asarray(raw, dtype="float64")
-                if arr.size > 0 and bool(np.any(arr == 2.0)):
+                if raw is not None:
+                    arr = np.asarray(raw)
+                    if arr.size > 0 and bool(np.any(arr == 2)):
+                        sim._dataset_has_incoming_state = True
+                        return True
+                sims.append(sim)
+
+        loader = getattr(self.env, "_loading_service", None)
+        if loader is None:
+            return False
+        for sim in sims:
+            dataset_flag = getattr(sim, "_dataset_has_incoming_state", None)
+            if dataset_flag is not None:
+                if bool(dataset_flag):
                     return True
+                continue
+            if bool(getattr(sim, "_loaded_full_file", False)):
+                sim._dataset_has_incoming_state = False
+                continue
+            source_filepath = getattr(sim, "_source_filepath", None)
+            if not source_filepath:
+                continue
+            has_incoming = bool(loader._charger_has_incoming_state(source_filepath))
+            sim._dataset_has_incoming_state = has_incoming
+            if has_incoming:
+                return True
         return False
 
     def _building_observation_override_sets(self) -> List[Tuple[Optional[set], set]]:

@@ -3264,15 +3264,20 @@ class CityLearnKPIService:
         if bau_df.empty:
             return
 
-        bau_lookup = {
-            (str(level), str(name), str(cf)): val
-            for level, name, cf, val in zip(
-                bau_df['level'].tolist(),
-                bau_df['name'].tolist(),
-                bau_df['cost_function'].tolist(),
-                bau_df['value'].tolist(),
-            )
-        }
+        saved_attrs = dict(bau_df.attrs)
+        bau_df.attrs.clear()
+        try:
+            bau_lookup = {
+                (str(level), str(name), str(cf)): val
+                for level, name, cf, val in zip(
+                    bau_df['level'].tolist(),
+                    bau_df['name'].tolist(),
+                    bau_df['cost_function'].tolist(),
+                    bau_df['value'].tolist(),
+                )
+            }
+        finally:
+            bau_df.attrs.update(saved_attrs)
 
         # These references use the same provenance definition and physical
         # boundary because the BAU sidecar executes the same passive ledger.
@@ -4313,15 +4318,20 @@ class CityLearnKPIService:
 
         self._undefine_zero_over_zero_ratios(records)
         output = pd.DataFrame(list(records.values()))
-        if getattr(robustness_service, 'enabled', False):
-            output.attrs['robustness_audit'] = robustness_service.audit_summary()
-        if provenance is not None:
-            output.attrs['energy_accounting'] = provenance.get_metadata()
         from citylearn.internal.kpi_family_audit import metadata as family_metadata
-        output.attrs['kpi_family_audit'] = family_metadata()
-        output.attrs['kpi_family_audit']['equity_conditions'] = family_audit['equity_conditions']
+
+        def _attach_output_attrs(frame: pd.DataFrame) -> pd.DataFrame:
+            if getattr(robustness_service, 'enabled', False):
+                frame.attrs['robustness_audit'] = robustness_service.audit_summary()
+            if provenance is not None:
+                frame.attrs['energy_accounting'] = provenance.get_metadata()
+            frame.attrs['kpi_family_audit'] = family_metadata()
+            frame.attrs['kpi_family_audit']['equity_conditions'] = family_audit['equity_conditions']
+            return frame
+
         if output.empty:
-            return attach_kpi_metadata(pd.DataFrame(columns=['cost_function', 'value', 'name', 'level']))
+            empty_df = attach_kpi_metadata(pd.DataFrame(columns=['cost_function', 'value', 'name', 'level']))
+            return _attach_output_attrs(empty_df)
 
         if getattr(env, 'topology_mode', 'static') == 'dynamic':
             lifecycle = getattr(env, 'topology_member_lifecycle', {}) or {}
@@ -4342,18 +4352,20 @@ class CityLearnKPIService:
             if lifecycle_rows:
                 output = pd.concat([output, pd.DataFrame(lifecycle_rows)], ignore_index=True)
 
-            output['topology_born_at'] = np.nan
-            output['topology_removed_at'] = np.nan
-            output['topology_active'] = np.nan
-            for member_id, state in lifecycle.items():
-                mask = (output['level'] == 'building') & (output['name'] == member_id)
-                output.loc[mask, 'topology_born_at'] = state.get('born_at')
-                output.loc[mask, 'topology_removed_at'] = state.get('removed_at')
-                output.loc[mask, 'topology_active'] = 1.0 if state.get('active', False) else 0.0
+            is_building = output['level'] == 'building'
+            names_series = output['name']
+            born_map = {m: s.get('born_at') for m, s in lifecycle.items()}
+            removed_map = {m: s.get('removed_at') for m, s in lifecycle.items()}
+            active_map = {m: (1.0 if s.get('active', False) else 0.0) for m, s in lifecycle.items()}
+            output['topology_born_at'] = np.where(is_building, names_series.map(born_map), np.nan).astype('float64')
+            output['topology_removed_at'] = np.where(is_building, names_series.map(removed_map), np.nan).astype('float64')
+            output['topology_active'] = np.where(is_building, names_series.map(active_map), np.nan).astype('float64')
 
         output = run(progress, 'formatting', lambda: output.sort_values(['level', 'name', 'cost_function']).reset_index(drop=True))
+        output = attach_kpi_metadata(output)
+        _attach_output_attrs(output)
         output.attrs[BATTERY_NOMINAL_CAPACITY_ATTR] = capacities
-        return attach_kpi_metadata(output)
+        return output
 
 
 _BASE_KPI_EV_CONSTRAINT_LIMITED_CHARGE_POWER_KW = CityLearnKPIService._ev_constraint_limited_charge_power_kw

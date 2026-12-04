@@ -1,5 +1,6 @@
 """Explicit observation-index and completed-interval robustness populations."""
 
+from bisect import bisect_left, bisect_right
 from itertools import chain
 
 DEFINITION_VERSION = "robustness-audit-v1"
@@ -24,6 +25,7 @@ def summary(service):
     end = int(env.episode_tracker.episode_end_time_step)
     current = start + int(env.time_step)
     observed = set(service._observed_steps)
+    observed_sorted = sorted(observed)
     names = list(dict.fromkeys(chain(
         (b.name for b in getattr(env, "_all_buildings", env.buildings)),
         (building for _, _, _, building in service._history.application_scopes() if building is not None),
@@ -71,10 +73,11 @@ def summary(service):
             "end_time_step": event.end_time_step,
             "enabled": bool(enabled),
             "scheduled_in_episode": bool(scheduled),
-            "window_observation_step_count": sum(
-                event.start_time_step <= step <= event.end_time_step for step in observed
-            ) if observation else 0,
-            "applied_observation_step_count": len(observation_steps & observed),
+            "window_observation_step_count": (
+                bisect_right(observed_sorted, event.end_time_step)
+                - bisect_left(observed_sorted, event.start_time_step)
+            ) if (observation and observed_sorted) else 0,
+            "applied_observation_step_count": len(observation_steps & observed) if observation_steps else 0,
             "window_action_step_count": max(
                 0, min(current - 1, event.end_time_step) - max(start, event.start_time_step) + 1
             ) if action else 0,

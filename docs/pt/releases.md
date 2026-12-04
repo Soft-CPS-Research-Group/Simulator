@@ -9,6 +9,39 @@ compatibilidade, alterações de contratos e âmbito da validação.
 
 Responsavel default por releases deste fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.0.2 — 2026-12-04
+
+Esta versão corretiva parte do [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3)
+para corrigir o carregamento de janelas recortadas e reduzir o custo da
+referência nativa do BAU em cenários anuais com grandes listas de perturbações.
+Instale o pacote `softcpsrecsimulator` e use `citylearn` nos imports e na CLI.
+
+- Estabiliza o catálogo de observações `incoming_*` da tabela `charger` e as
+  respetivas arestas em janelas recortadas `[simulation_start_time_step, simulation_end_time_step]`,
+  detetando `electric_vehicle_charger_state == 2` no ficheiro completo de cada
+  carregador, incluindo membros da topologia dinâmica.
+- Preserva o intervalo carregado no simulador auxiliar do BAU quando a robustez
+  está ativa e restringe a validação de alvos em janelas recortadas aos eventos
+  que intersetam a janela carregada, validando todos os eventos no carregamento
+  completo e mantendo os passos absolutos do dataset.
+- Indexa a correspondência de alvos e colunas na validação de perturbações, nos
+  limites `entity` e `flat` de `observation_space`, no histórico de ações e na
+  associação de metadados em `evaluate_v2()`, preservando os limites e as
+  séries de carregamento do BAU bit a bit.
+
+Em `stage6_large_60_combined_r1` (66 edifícios, 217 372 eventos, janela
+carregada `0..35039`, episódio `3449..3454`, semente `22`), a inicialização
+desceu de 59,36 s para 9,53 s, a construção de `observation_space` entity de
+29,86 s para 0,85 s e `evaluate_v2(include_business_as_usual=True)` completou
+em 27,80 s com limites idênticos, séries de carregamento do BAU idênticas byte
+a byte e os mesmos KPIs. A validação passou na bateria completa de testes
+(3 771 aprovados e 42 ignorados), nas auditorias estritas `physics`,
+`entity_contract`, `datasets` (61 datasets incluídos e 18 janelas sazonais de
+Portugal) e `refactor_parity`, no teste de desempenho de CI, nos recortes com
+avaliação nativa do BAU nos 93 schemas de tese, replays, validação,
+escalabilidade e biblioteca, no `twine check` e na exportação com o wheel
+instalado fora do checkout.
+
 ## v3.0.1 — 2026-12-03
 
 Esta versão corretiva alinha o SoftCPS REC Simulator com o

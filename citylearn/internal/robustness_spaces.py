@@ -53,67 +53,153 @@ def _telemetry_events(service):
     )
 
 
+def _match_flat_layout_indices(service, layout, events):
+    """Map each distinct event target signature to matching descriptor indices in `layout`."""
+    feat_cache = {}
+    asset_target_cache = {}
+    key_cache = {}
+
+    for event in events:
+        key = (event.module, event.mode, event.target_type, event.target_id, event.target_feature)
+        if key in key_cache:
+            continue
+        if event.module == "asset":
+            if event.mode != "unavailable" or event.target_feature not in service.TELEMETRY_FEATURES:
+                key_cache[key] = ()
+            else:
+                target_key = (event.target_type, event.target_id)
+                matched = asset_target_cache.get(target_key)
+                if matched is None:
+                    matched = tuple(
+                        idx for idx, descriptor in enumerate(layout)
+                        if service._target_matches(event, descriptor)
+                    )
+                    asset_target_cache[target_key] = matched
+                key_cache[key] = matched
+        else:
+            feat_key = (event.module, event.target_feature)
+            cand = feat_cache.get(feat_key)
+            if cand is None:
+                cand = tuple(
+                    idx for idx, descriptor in enumerate(layout)
+                    if service._observation_feature_allowed(event, descriptor["target_feature"])
+                )
+                feat_cache[feat_key] = cand
+            if not cand:
+                key_cache[key] = ()
+            else:
+                key_cache[key] = tuple(
+                    idx for idx in cand
+                    if service._target_matches(event, layout[idx])
+                )
+    return key_cache
+
+
 def adjusted_space(service, observation_space):
     events = _telemetry_events(service)
     if not events:
         return observation_space
 
-    def adjust_box(box, applications):
-        low, high = box.low.copy(), box.high.copy()
-        for event, index in applications:
-            low[index], high[index] = _envelope(
-                service, event, float(low[index]), float(high[index]), box.dtype
-            )
-        return spaces.Box(low=low, high=high, dtype=box.dtype)
-
     if isinstance(observation_space, spaces.Dict):
         specs = service.env.entity_specs["tables"]
-        tables = {}
-        building_ids_list = list(specs.get("building", {}).get("ids", []))
-        for table, box in observation_space["tables"].spaces.items():
-            applications = []
-            features, ids = specs[table]["features"], specs[table]["ids"]
-            for event in events:
+        table_names = list(observation_space["tables"].spaces.keys())
+        building_ids_tuple = tuple(str(i) for i in specs.get("building", {}).get("ids", ()))
+        table_ids = {t: tuple(str(i) for i in specs[t]["ids"]) for t in table_names}
+        table_features = {t: tuple(str(f) for f in specs[t]["features"]) for t in table_names}
+        ev_dyn_cols = (
+            tuple(idx for idx, fn in enumerate(table_features["ev"]) if fn in service._EV_DYNAMIC_TELEMETRY_FEATURES)
+            if "ev" in table_features else ()
+        )
+        charger_ev_cols = (
+            tuple(idx for idx, fn in enumerate(table_features["charger"]) if fn in service._CHARGER_EV_TELEMETRY_FEATURES)
+            if "charger" in table_features else ()
+        )
+        child_tables = {"storage", "charger", "pv", "deferrable_appliance"}
+        child_building_map = {
+            t: tuple(service._building_for_entity(t, cid) for cid in table_ids[t])
+            for t in table_names if t in child_tables
+        }
+
+        def _resolve_entity_coords(event):
+            resolved = []
+            is_asset_telemetry = event.module == "asset" and event.target_feature in service.TELEMETRY_FEATURES
+            matched_b = None
+            if is_asset_telemetry and event.target_type == "building":
+                b_rows = service._matching_entity_rows(event, "building", building_ids_tuple)
+                matched_b = {building_ids_tuple[r] for r in b_rows if 0 <= r < len(building_ids_tuple)}
+
+            for table in table_names:
+                features, ids = table_features[table], table_ids[table]
+                coords = ()
                 if event.target_type == table:
-                    columns = (range(len(features)) if event.module == "asset"
-                               else service._matching_feature_indices(event, features))
-                    for row in service._matching_entity_rows(event, table, ids):
-                        applications.extend((event, (row, column)) for column in columns)
-                    continue
+                    columns = (
+                        range(len(features))
+                        if event.module == "asset"
+                        else service._matching_feature_indices(event, features)
+                    )
+                    rows = service._matching_entity_rows(event, table, ids)
+                    if rows and columns:
+                        coords = tuple((row, column) for row in rows for column in columns)
+                elif is_asset_telemetry:
+                    if event.target_type == "building":
+                        if table in child_tables and matched_b:
+                            c_rows = [idx for idx, b in enumerate(child_building_map[table]) if b in matched_b]
+                            if c_rows and features:
+                                coords = tuple((row, column) for row in c_rows for column in range(len(features)))
+                        elif table == "ev" and matched_b and ids and ev_dyn_cols:
+                            coords = tuple((row, column) for row in range(len(ids)) for column in ev_dyn_cols)
+                    elif event.target_type == "charger" and table == "ev" and ids and ev_dyn_cols:
+                        coords = tuple((row, column) for row in range(len(ids)) for column in ev_dyn_cols)
+                    elif event.target_type == "ev" and table == "charger" and ids and charger_ev_cols:
+                        coords = tuple((row, column) for row in range(len(ids)) for column in charger_ev_cols)
+                if coords:
+                    resolved.append((table, coords))
+            return tuple(resolved)
 
-                if event.module != "asset" or event.target_feature not in service.TELEMETRY_FEATURES:
-                    continue
+        key_cache = {}
+        table_arrays = {}
+        for event in events:
+            key = (event.module, event.mode, event.target_type, event.target_id, event.target_feature)
+            resolved = key_cache.get(key)
+            if resolved is None:
+                resolved = _resolve_entity_coords(event)
+                key_cache[key] = resolved
+            for table, coords in resolved:
+                entry = table_arrays.get(table)
+                if entry is None:
+                    box = observation_space["tables"].spaces[table]
+                    entry = (box.low.copy(), box.high.copy(), box.dtype)
+                    table_arrays[table] = entry
+                low, high, dtype = entry
+                for index in coords:
+                    low[index], high[index] = _envelope(
+                        service, event, float(low[index]), float(high[index]), dtype
+                    )
 
-                if event.target_type == "building":
-                    b_rows = service._matching_entity_rows(event, "building", building_ids_list)
-                    matched_b = {str(building_ids_list[r]) for r in b_rows if 0 <= r < len(building_ids_list)}
-                    if table in {"storage", "charger", "pv", "deferrable_appliance"} and matched_b:
-                        c_rows = [
-                            idx for idx, cid in enumerate(ids)
-                            if service._building_for_entity(table, cid) in matched_b
-                        ]
-                        for row in c_rows:
-                            applications.extend((event, (row, column)) for column in range(len(features)))
-                    elif table == "ev" and matched_b:
-                        ev_cols = [idx for idx, fn in enumerate(features) if fn in service._EV_DYNAMIC_TELEMETRY_FEATURES]
-                        for row in range(len(ids)):
-                            applications.extend((event, (row, column)) for column in ev_cols)
-                elif event.target_type == "charger" and table == "ev":
-                    ev_cols = [idx for idx, fn in enumerate(features) if fn in service._EV_DYNAMIC_TELEMETRY_FEATURES]
-                    for row in range(len(ids)):
-                        applications.extend((event, (row, column)) for column in ev_cols)
-                elif event.target_type == "ev" and table == "charger":
-                    c_cols = [idx for idx, fn in enumerate(features) if fn in service._CHARGER_EV_TELEMETRY_FEATURES]
-                    for row in range(len(ids)):
-                        applications.extend((event, (row, column)) for column in c_cols)
-            tables[table] = adjust_box(box, applications) if applications else box
+        tables = {
+            table: (
+                spaces.Box(low=table_arrays[table][0], high=table_arrays[table][1], dtype=table_arrays[table][2])
+                if table in table_arrays else box
+            )
+            for table, box in observation_space["tables"].spaces.items()
+        }
         return spaces.Dict({**observation_space.spaces, "tables": spaces.Dict(tables)})
 
     result = []
     for box, layout in zip(observation_space, service._flat_observation_layout()):
-        applications = [(event, index) for event in events for index, descriptor in enumerate(layout)
-                        if service._observation_event_matches(event, descriptor)]
-        result.append(adjust_box(box, applications) if applications else box)
+        key_cache = _match_flat_layout_indices(service, layout, events)
+        low = high = None
+        for event in events:
+            indices = key_cache[(event.module, event.mode, event.target_type, event.target_id, event.target_feature)]
+            if not indices:
+                continue
+            if low is None:
+                low, high = box.low.copy(), box.high.copy()
+            for index in indices:
+                low[index], high[index] = _envelope(
+                    service, event, float(low[index]), float(high[index]), box.dtype
+                )
+        result.append(spaces.Box(low=low, high=high, dtype=box.dtype) if low is not None else box)
     return result
 
 
@@ -127,6 +213,7 @@ def adjusted_normalized_space(service, observation_space):
     env = service.env
     shared = set(getattr(env, "shared_observations", []) or [])
     periodic = set(env.buildings[0].get_periodic_observation_metadata().keys()) if env.buildings else set()
+    descriptors = []
 
     def _normalized_entries_for_building(building, seen_shared=None):
         entries = []
@@ -138,12 +225,13 @@ def adjusted_normalized_space(service, observation_space):
             descriptor = service._flat_feature_descriptor(
                 building, feature, is_shared=is_shared, central_agent=bool(env.central_agent)
             )
-            matching = [event for event in events if service._observation_event_matches(event, descriptor)]
+            desc_idx = len(descriptors)
+            descriptors.append(descriptor)
             if feature in periodic:
-                entries.append((f"{feature}_cos", True, low_map, high_map, matching))
-                entries.append((f"{feature}_sin", True, low_map, high_map, matching))
+                entries.append((f"{feature}_cos", True, low_map, high_map, desc_idx))
+                entries.append((f"{feature}_sin", True, low_map, high_map, desc_idx))
             else:
-                entries.append((feature, False, low_map, high_map, matching))
+                entries.append((feature, False, low_map, high_map, desc_idx))
             if seen_shared is not None and is_shared:
                 seen_shared.add(feature)
         return entries
@@ -156,11 +244,18 @@ def adjusted_normalized_space(service, observation_space):
     else:
         layouts = [_normalized_entries_for_building(building) for building in env.buildings]
 
+    key_cache = _match_flat_layout_indices(service, descriptors, events)
+    matching_by_desc = [[] for _ in range(len(descriptors))]
+    for event in events:
+        for desc_idx in key_cache[(event.module, event.mode, event.target_type, event.target_id, event.target_feature)]:
+            matching_by_desc[desc_idx].append(event)
+
     result = []
     for box, entries in zip(observation_space, layouts):
         low, high = box.low.copy(), box.high.copy()
         changed = False
-        for index, (norm_key, is_periodic, low_map, high_map, matching) in enumerate(entries):
+        for index, (norm_key, is_periodic, low_map, high_map, desc_idx) in enumerate(entries):
+            matching = matching_by_desc[desc_idx]
             if not matching:
                 continue
             x_min = float(low_map[norm_key])

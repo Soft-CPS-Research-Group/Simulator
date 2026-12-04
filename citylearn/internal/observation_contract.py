@@ -523,10 +523,22 @@ def _cache_signature(service, config):
     modules_enabled = getattr(service, 'modules_enabled', None) or {}
     modules_sig = tuple(sorted((k, bool(v)) for k, v in modules_enabled.items()))
     events = getattr(service, '_events', None) or ()
-    events_sig = tuple(
-        (event.module, event.target_type, event.target_feature, event.start_time_step, event.end_time_step)
-        for event in events
-    )
+    cached_events_sig = getattr(service, '_events_contract_signature', None)
+    if cached_events_sig is not None and cached_events_sig[0] == len(events) and (
+        not events or (cached_events_sig[1] is events[0] and cached_events_sig[2] is events[-1])
+    ):
+        events_sig = cached_events_sig[3]
+    else:
+        events_sig = tuple(
+            (event.module, event.target_type, event.target_feature, event.start_time_step, event.end_time_step)
+            for event in events
+        )
+        service._events_contract_signature = (
+            len(events),
+            events[0] if events else None,
+            events[-1] if events else None,
+            events_sig,
+        )
     return (
         DEFINITION_VERSION,
         mode,

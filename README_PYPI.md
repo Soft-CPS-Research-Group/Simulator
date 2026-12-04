@@ -14,7 +14,7 @@ It is a fork-based project used for research and experimentation on:
   feasible action capacity and requested/limited/applied action feedback.
 - dynamic member and asset topology with repeatable multi-episode reset semantics.
 
-Current source release: `3.0.1`, aligned with [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3).
+Current source release: `3.0.2`, based on [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3).
 Use Python 3.10 or newer. The [migration guide](https://github.com/Soft-CPS-Research-Group/Simulator/blob/master/docs/migration.md#upgrade-from-softcps-220-to-300)
 covers observation changes, controller and KPI compatibility, and optional dependencies.
 

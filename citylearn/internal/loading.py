@@ -53,6 +53,9 @@ class LoadContext:
     kwargs: Mapping[str, Any]
 
 
+_CHARGER_INCOMING_STATE_CACHE: Dict[str, bool] = {}
+
+
 class CityLearnLoadingService:
     """Internal loader service that builds env components from schema."""
 
@@ -66,6 +69,7 @@ class CityLearnLoadingService:
         self._dynamic_dataset_rows: Optional[int] = None
         self._timeseries_row_counts: Dict[str, int] = {}
         self._charger_soc_unit_cache: Dict[str, Dict[str, str]] = {}
+        self._charger_incoming_state_cache: Dict[str, bool] = {}
         self._shared_timeseries_cache: Dict[Tuple[Any, ...], Any] = {}
 
     @staticmethod
@@ -211,6 +215,8 @@ class CityLearnLoadingService:
         schema['random_episode_split'] = kwargs['random_episode_split'] if kwargs.get('random_episode_split') is not None else schema.get('random_episode_split', None)
         schema['seconds_per_time_step'] = kwargs['seconds_per_time_step'] if kwargs.get('seconds_per_time_step') is not None else schema['seconds_per_time_step']
 
+        declared_sim_start = int(schema['simulation_start_time_step'])
+        declared_sim_end = int(schema['simulation_end_time_step'])
         schema['simulation_start_time_step'] = kwargs['simulation_start_time_step'] if kwargs.get('simulation_start_time_step') is not None else schema['simulation_start_time_step']
         schema['simulation_end_time_step'] = kwargs['simulation_end_time_step'] if kwargs.get('simulation_end_time_step') is not None else schema['simulation_end_time_step']
         if (
@@ -235,6 +241,17 @@ class CityLearnLoadingService:
         self._dynamic_rejoining_members = set()
         self._dynamic_dataset_rows = None
         self._shared_timeseries_cache = {}
+        dataset_rows = self._dataset_row_count(schema)
+        loaded_sim_start = int(episode_tracker.simulation_start_time_step)
+        loaded_sim_end = int(episode_tracker.simulation_end_time_step)
+        self.env._declared_simulation_window = (declared_sim_start, declared_sim_end)
+        self.env._dataset_row_count = int(dataset_rows)
+        self.env._full_dataset_window_loaded = (
+            loaded_sim_start <= declared_sim_start
+            and loaded_sim_end >= declared_sim_end
+            and loaded_sim_start <= 0
+            and loaded_sim_end >= max(0, int(dataset_rows) - 1)
+        )
 
         if dynamic_mode:
             self._validate_dynamic_simulation_window(schema)
@@ -1729,6 +1746,38 @@ class CityLearnLoadingService:
             self._charger_soc_unit_cache[key] = units
 
         return self._charger_soc_unit_cache[key]
+
+    def _charger_has_incoming_state(self, filepath: Union[str, os.PathLike]) -> bool:
+        """Whether a charger simulation file contains state == 2 anywhere, cached by content digest."""
+
+        from citylearn.internal.temporal import cached_sha256
+
+        abs_key = os.path.abspath(str(filepath))
+        if abs_key in self._charger_incoming_state_cache:
+            return self._charger_incoming_state_cache[abs_key]
+
+        digest = cached_sha256(abs_key)
+        hit = _CHARGER_INCOMING_STATE_CACHE.get(digest)
+        if hit is None:
+            column = 'electric_vehicle_charger_state'
+            if self._file_format(filepath) == 'parquet':
+                import pyarrow.parquet as pq
+
+                names = set(pq.ParquetFile(filepath).schema_arrow.names)
+                if column in names:
+                    series = pq.read_table(filepath, columns=[column]).column(column).to_pandas()
+                else:
+                    series = pd.Series(dtype='float64')
+            else:
+                dataframe = pd.read_csv(filepath, usecols=lambda c: c == column)
+                series = dataframe[column] if column in dataframe.columns else pd.Series(dtype='float64')
+
+            arr = pd.to_numeric(series, errors='coerce').to_numpy(dtype='float64')
+            hit = bool(arr.size > 0 and np.any(arr == 2.0))
+            _CHARGER_INCOMING_STATE_CACHE[digest] = hit
+
+        self._charger_incoming_state_cache[abs_key] = hit
+        return hit
 
     def _timeseries_row_count(self, filepath: Union[str, os.PathLike]) -> int:
         """Number of data rows in a CSV or Parquet time series file, cached by path."""

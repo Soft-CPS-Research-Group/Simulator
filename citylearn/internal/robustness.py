@@ -31,6 +31,13 @@ REQUIRED_EVENT_COLUMNS = {
 }
 
 
+_PARSED_EVENTS_CACHE: Dict[Tuple[str, str], Tuple["RobustnessEvent", ...]] = {}
+_PARSED_EVENTS_CACHE_MAX = 32
+_ENTITY_ROW_MATCH_CACHE: Dict[Tuple[str, Tuple[str, ...], str, str], Tuple[int, ...]] = {}
+_FEATURE_INDEX_MATCH_CACHE: Dict[Tuple[Tuple[str, ...], str, str], Tuple[int, ...]] = {}
+_PURE_MATCH_CACHE_MAX = 65536
+
+
 @dataclass(frozen=True)
 class RobustnessEvent:
     """Canonical robustness event loaded from a dataset file."""
@@ -164,6 +171,8 @@ class CityLearnRobustnessService:
             "assets": False,
         }
         self._events: List[RobustnessEvent] = []
+        self._action_delay_events: Tuple[RobustnessEvent, ...] = ()
+        self._action_hold_events: Tuple[RobustnessEvent, ...] = ()
         self._cursor = 0
         self._active_cache_step: Optional[int] = None
         self._active_cache: List[RobustnessEvent] = []
@@ -174,6 +183,7 @@ class CityLearnRobustnessService:
         self._action_history: Dict[str, List[Tuple[int, float]]] = {}
         self._applied_action_history: Dict[str, List[Tuple[int, float]]] = {}
         self._flat_layout_cache = None
+        self._action_history_target_cache = None
         self._validated_layout_signature = None
         self._declared_target_validator = None
         self._observation_contract_cache = None
@@ -209,6 +219,8 @@ class CityLearnRobustnessService:
 
         if not self.enabled:
             self._events = []
+            self._action_delay_events = ()
+            self._action_hold_events = ()
             return
 
         if not self.events_file:
@@ -222,16 +234,34 @@ class CityLearnRobustnessService:
             raise FileNotFoundError(f"robustness.events_file does not exist: {path}")
 
         suffix = path.suffix.lower()
-        if suffix in {".parquet", ".pq"}:
-            frame = pd.read_parquet(path)
-        elif suffix in {".csv", ".txt"}:
-            # Preserve explicit "nan"/"inf" parameters for validation; only
-            # empty fields represent omitted CSV parameters.
-            frame = pd.read_csv(path, keep_default_na=False)
-        else:
+        if suffix not in {".parquet", ".pq", ".csv", ".txt"}:
             raise ValueError("robustness.events_file must be a CSV or Parquet file.")
 
-        self._events = self._parse_events(frame)
+        from citylearn.internal.temporal import cached_sha256
+
+        cache_key = (cached_sha256(path), suffix)
+        cached_events = _PARSED_EVENTS_CACHE.get(cache_key)
+        if cached_events is not None:
+            self._events = list(cached_events)
+        else:
+            if suffix in {".parquet", ".pq"}:
+                frame = pd.read_parquet(path)
+            else:
+                # Preserve explicit "nan"/"inf" parameters for validation; only
+                # empty fields represent omitted CSV parameters.
+                frame = pd.read_csv(path, keep_default_na=False)
+
+            self._events = self._parse_events(frame)
+            if len(_PARSED_EVENTS_CACHE) >= _PARSED_EVENTS_CACHE_MAX:
+                _PARSED_EVENTS_CACHE.pop(next(iter(_PARSED_EVENTS_CACHE)))
+            _PARSED_EVENTS_CACHE[cache_key] = tuple(self._events)
+
+        self._action_delay_events = tuple(
+            event for event in self._events if event.module == "action" and event.mode == "delay"
+        )
+        self._action_hold_events = tuple(
+            event for event in self._events if event.module == "action" and event.mode in {"dropout", "stuck"}
+        )
         self._max_delay_steps = max((event.delay_steps for event in self._events), default=1)
 
     def reset(self):
@@ -248,6 +278,7 @@ class CityLearnRobustnessService:
         self._action_history = {}
         self._applied_action_history = {}
         self._flat_layout_cache = None
+        self._action_history_target_cache = None
         self._validated_layout_signature = None
         self._declared_target_validator = None
         self._observation_contract_cache = None
@@ -435,34 +466,27 @@ class CityLearnRobustnessService:
             )
         ]
         actions_module_enabled = self._module_enabled("action")
-        delay_events = (
-            [
-                event for event in self._events
-                if event.module == "action" and event.mode == "delay"
-            ]
-            if actions_module_enabled
-            else []
-        )
-        hold_events = (
-            [
-                event for event in self._events
-                if event.module == "action" and event.mode in {"dropout", "stuck"}
-            ]
-            if actions_module_enabled
-            else []
-        )
+        delay_events = self._action_delay_events if actions_module_enabled else ()
+        hold_events = self._action_hold_events if actions_module_enabled else ()
 
         if not active and not delay_events and not hold_events:
             return parsed_actions
 
+        delay_keys, hold_keys = self._tracked_action_target_keys(
+            delay_events, hold_events
+        )
+
         if not active:
+            if not delay_keys and not hold_keys:
+                return parsed_actions
             descriptors = self._action_descriptors(parsed_actions)
             for descriptor in descriptors:
-                if delay_events and any(self._action_event_matches(event, descriptor) for event in delay_events):
-                    self._append_action_history(descriptor["target_key"], step, descriptor["get"]())
-                if hold_events and any(self._action_event_matches(event, descriptor) for event in hold_events):
+                target_key = descriptor["target_key"]
+                if target_key in delay_keys:
+                    self._append_action_history(target_key, step, descriptor["get"]())
+                if target_key in hold_keys:
                     self._record_applied_action(
-                        descriptor["target_key"],
+                        target_key,
                         step,
                         self._clip_descriptor_action(descriptor, descriptor["get"]()),
                     )
@@ -471,9 +495,9 @@ class CityLearnRobustnessService:
         actions = deepcopy(parsed_actions)
         descriptors = self._action_descriptors(actions)
 
-        if delay_events:
+        if delay_keys:
             for descriptor in descriptors:
-                if any(self._action_event_matches(event, descriptor) for event in delay_events):
+                if descriptor["target_key"] in delay_keys:
                     self._append_action_history(descriptor["target_key"], step, descriptor["get"]())
 
         # Channel transforms keep file order (e.g. bias then clip). Asset
@@ -512,12 +536,12 @@ class CityLearnRobustnessService:
                 building._set_pv_out_of_service(building.time_step)
                 self._record_application(event, "asset", descriptor, mode="unavailable")
 
-        if hold_events:
+        if hold_keys:
             for descriptor in descriptors:
                 target_key = descriptor["target_key"]
                 if (
                     (target_key not in dropped_targets or target_key in unavailable_targets)
-                    and any(self._action_event_matches(event, descriptor) for event in hold_events)
+                    and target_key in hold_keys
                 ):
                     self._record_applied_action(
                         target_key,
@@ -563,6 +587,50 @@ class CityLearnRobustnessService:
             executed_before=self._global_time_step() if executed_only else None,
         )
 
+    def _tracked_action_target_keys(
+        self,
+        delay_events: Sequence[RobustnessEvent],
+        hold_events: Sequence[RobustnessEvent],
+    ) -> Tuple[frozenset, frozenset]:
+        if not delay_events and not hold_events:
+            return frozenset(), frozenset()
+        sig = (self._layout_signature(), bool(delay_events), bool(hold_events))
+        cached = getattr(self, "_action_history_target_cache", None)
+        if cached is not None and cached[0] == sig:
+            return cached[1], cached[2]
+
+        descriptors = self._validation_action_descriptors()
+
+        def _match_keys(events: Sequence[RobustnessEvent]) -> frozenset:
+            if not events:
+                return frozenset()
+            unique_specs = {
+                (e.module, e.mode, e.target_type, e.target_id, e.target_feature): e
+                for e in events
+            }
+            matched = set()
+            for descriptor in descriptors:
+                if any(self._action_event_matches(ev, descriptor) for ev in unique_specs.values()):
+                    matched.add(descriptor["target_key"])
+            return frozenset(matched)
+
+        delay_keys = _match_keys(delay_events)
+        hold_keys = _match_keys(hold_events)
+        self._action_history_target_cache = (sig, delay_keys, hold_keys)
+        return delay_keys, hold_keys
+
+    def _validation_window(self) -> Optional[Tuple[int, int]]:
+        """Return (start, end) when a cropped simulation window is loaded, else None for full-schema validation."""
+        if bool(getattr(self.env, "_full_dataset_window_loaded", True)):
+            return None
+        tracker = getattr(self.env, "episode_tracker", None)
+        if tracker is None:
+            return None
+        return (
+            int(getattr(tracker, "simulation_start_time_step", 0)),
+            int(getattr(tracker, "simulation_end_time_step", 0)),
+        )
+
     def validate_targets(self):
         """Validate enabled events against the current flat/entity layout."""
         from citylearn.internal.observation_contract import validate
@@ -571,21 +639,40 @@ class CityLearnRobustnessService:
         if not self.enabled:
             return
 
-        signature = self._layout_signature()
+        validation_window = self._validation_window()
+        modules_sig = tuple(sorted((k, bool(v)) for k, v in self.modules_enabled.items()))
+        signature = (self._layout_signature(), validation_window, modules_sig)
         if self._validated_layout_signature == signature:
             return
 
+        seen_valid_targets = set()
         for event in self._events:
             if not self._module_enabled(event.module):
+                continue
+            if validation_window is not None and (
+                event.end_time_step < validation_window[0]
+                or event.start_time_step > validation_window[1]
+            ):
+                continue
+            target_sig = (
+                event.module,
+                event.mode,
+                event.target_type,
+                event.target_id,
+                event.target_feature,
+            )
+            if target_sig in seen_valid_targets:
                 continue
             if not self._event_has_target(event):
                 if self.env.topology_mode == "dynamic":
                     if self._target_validator()._event_has_target(event):
+                        seen_valid_targets.add(target_sig)
                         continue
                 raise ValueError(
                     "robustness event "
                     f"'{event.event_id}' target does not match any declared {event.module} target."
                 )
+            seen_valid_targets.add(target_sig)
 
         self._validated_layout_signature = signature
 
@@ -628,36 +715,61 @@ class CityLearnRobustnessService:
         if missing:
             raise ValueError(f"robustness.events_file is missing columns: {sorted(missing)}.")
 
+        n_rows = len(frame)
+        if n_rows == 0:
+            return []
+
+        col_event_id = frame["event_id"].tolist()
+        col_module = frame["module"].tolist()
+        col_target_type = frame["target_type"].tolist()
+        col_target_id = frame["target_id"].tolist()
+        col_target_feature = frame["target_feature"].tolist()
+        col_start = frame["start_time_step"].tolist()
+        col_end = frame["end_time_step"].tolist()
+        col_mode = frame["mode"].tolist()
+        col_domain = frame["event_domain"].tolist() if "event_domain" in frame.columns else [None] * n_rows
+        col_delay = frame["delay_steps"].tolist() if "delay_steps" in frame.columns else [None] * n_rows
+        col_value = frame["value"].tolist() if "value" in frame.columns else [None] * n_rows
+        col_std = frame["std"].tolist() if "std" in frame.columns else [None] * n_rows
+        col_min = frame["min_value"].tolist() if "min_value" in frame.columns else [None] * n_rows
+        col_max = frame["max_value"].tolist() if "max_value" in frame.columns else [None] * n_rows
+        col_repl = (
+            frame["replacement_value"].tolist()
+            if "replacement_value" in frame.columns
+            else [None] * n_rows
+        )
+
         events: List[RobustnessEvent] = []
         event_ids = set()
-        for order, row in frame.reset_index(drop=True).iterrows():
-            event_id = str(row["event_id"]).strip()
-            if self._parameter_missing(row["event_id"]) or event_id.lower() == "nan":
+        for order in range(n_rows):
+            raw_event_id = col_event_id[order]
+            event_id = str(raw_event_id).strip()
+            if self._parameter_missing(raw_event_id) or event_id.lower() == "nan":
                 raise ValueError(f"robustness event at row {order} has an empty event_id.")
             if event_id in event_ids:
                 raise ValueError(f"robustness event '{event_id}'.event_id must be unique (duplicate at row {order}).")
             event_ids.add(event_id)
             event_path = f"robustness event '{event_id}'"
 
-            module = str(row["module"]).strip().lower()
+            module = str(col_module[order]).strip().lower()
             if module not in self.MODULE_ALIASES:
                 raise ValueError(f"robustness event '{event_id}' module must be one of {sorted(self.MODULE_ALIASES)}.")
 
-            target_type = str(row["target_type"]).strip().lower()
+            target_type = str(col_target_type[order]).strip().lower()
             if target_type not in self.VALID_TARGET_TYPES:
                 raise ValueError(f"robustness event '{event_id}' target_type must be one of {sorted(self.VALID_TARGET_TYPES)}.")
 
-            target_id = str(row["target_id"]).strip()
+            target_id = str(col_target_id[order]).strip()
             if target_id == "" or target_id.lower() == "nan":
                 target_id = "*"
 
-            target_feature = str(row["target_feature"]).strip()
+            target_feature = str(col_target_feature[order]).strip()
             if target_feature == "" or target_feature.lower() == "nan":
                 target_feature = "*"
             target_feature = target_feature.lower()
 
-            start = self._int_required(row["start_time_step"], path=f"robustness event '{event_id}'.start_time_step")
-            end = self._int_required(row["end_time_step"], path=f"robustness event '{event_id}'.end_time_step")
+            start = self._int_required(col_start[order], path=f"robustness event '{event_id}'.start_time_step")
+            end = self._int_required(col_end[order], path=f"robustness event '{event_id}'.end_time_step")
             if start < 0:
                 raise ValueError(f"{event_path}.start_time_step must be non-negative.")
             if end < 0:
@@ -665,14 +777,14 @@ class CityLearnRobustnessService:
             if end < start:
                 raise ValueError(f"{event_path}.end_time_step cannot be earlier than start_time_step.")
 
-            mode = str(row["mode"]).strip().lower()
+            mode = str(col_mode[order]).strip().lower()
             if mode not in self.VALID_MODES[module]:
                 raise ValueError(
                     f"robustness event '{event_id}' mode must be one of {sorted(self.VALID_MODES[module])} "
                     f"for module '{module}'."
                 )
 
-            raw_event_domain = row.get("event_domain")
+            raw_event_domain = col_domain[order]
             if raw_event_domain is None or str(raw_event_domain).strip().lower() in {"", "nan"}:
                 event_domain = self._default_event_domain(module, mode)
             else:
@@ -689,24 +801,22 @@ class CityLearnRobustnessService:
                 event_domain=event_domain,
             )
 
-            raw_delay = row.get("delay_steps")
+            raw_delay = col_delay[order]
             delay_steps = 1 if self._parameter_missing(raw_delay) else self._int_required(
                 raw_delay, path=f"{event_path}.delay_steps"
             )
             if delay_steps < 1:
                 raise ValueError(f"{event_path}.delay_steps must be a positive integer.")
 
-            parameters = {
-                name: self._optional_float(row.get(name), path=f"{event_path}.{name}")
-                for name in ("value", "std", "min_value", "max_value", "replacement_value")
-            }
-            if parameters["std"] is not None and parameters["std"] < 0.0:
+            val = self._optional_float(col_value[order], path=f"{event_path}.value")
+            std = self._optional_float(col_std[order], path=f"{event_path}.std")
+            min_val = self._optional_float(col_min[order], path=f"{event_path}.min_value")
+            max_val = self._optional_float(col_max[order], path=f"{event_path}.max_value")
+            repl_val = self._optional_float(col_repl[order], path=f"{event_path}.replacement_value")
+
+            if std is not None and std < 0.0:
                 raise ValueError(f"{event_path}.std must be non-negative.")
-            if (
-                parameters["min_value"] is not None
-                and parameters["max_value"] is not None
-                and parameters["min_value"] > parameters["max_value"]
-            ):
+            if min_val is not None and max_val is not None and min_val > max_val:
                 raise ValueError(f"{event_path}.max_value cannot be less than min_value.")
 
             events.append(
@@ -720,9 +830,13 @@ class CityLearnRobustnessService:
                     end_time_step=end,
                     mode=mode,
                     event_domain=event_domain,
-                    **parameters,
+                    value=val,
+                    std=std,
+                    min_value=min_val,
+                    max_value=max_val,
+                    replacement_value=repl_val,
                     delay_steps=delay_steps,
-                    order=int(order),
+                    order=order,
                 )
             )
 
@@ -1648,18 +1762,37 @@ class CityLearnRobustnessService:
     def _matching_entity_rows(self, event: RobustnessEvent, table_name: str, ids: Sequence[str]) -> List[int]:
         if event.target_id == "*":
             return list(range(len(ids)))
+        ids_tuple = ids if isinstance(ids, tuple) else tuple(str(i) for i in ids)
+        cache_key = (str(table_name), ids_tuple, event.target_type, event.target_id)
+        cached = _ENTITY_ROW_MATCH_CACHE.get(cache_key)
+        if cached is not None:
+            return list(cached)
         rows = []
-        for idx, entity_id in enumerate(ids):
-            descriptor = self._entity_observation_descriptor(table_name, ids, idx, "*")
+        for idx in range(len(ids_tuple)):
+            descriptor = self._entity_observation_descriptor(table_name, ids_tuple, idx, "*")
             if self._target_matches(event, descriptor):
                 rows.append(idx)
+        result = tuple(rows)
+        if len(_ENTITY_ROW_MATCH_CACHE) >= _PURE_MATCH_CACHE_MAX:
+            _ENTITY_ROW_MATCH_CACHE.clear()
+        _ENTITY_ROW_MATCH_CACHE[cache_key] = result
         return rows
 
     def _matching_feature_indices(self, event: RobustnessEvent, features: Sequence[str]) -> List[int]:
-        return [
-            idx for idx, feature in enumerate(features)
+        features_tuple = features if isinstance(features, tuple) else tuple(str(f) for f in features)
+        cache_key = (features_tuple, event.module, event.target_feature)
+        cached = _FEATURE_INDEX_MATCH_CACHE.get(cache_key)
+        if cached is not None:
+            return list(cached)
+        cols = [
+            idx for idx, feature in enumerate(features_tuple)
             if self._observation_feature_allowed(event, feature)
         ]
+        result = tuple(cols)
+        if len(_FEATURE_INDEX_MATCH_CACHE) >= _PURE_MATCH_CACHE_MAX:
+            _FEATURE_INDEX_MATCH_CACHE.clear()
+        _FEATURE_INDEX_MATCH_CACHE[cache_key] = result
+        return cols
 
     def _entity_observation_descriptor(self, table_name: str, ids: Sequence[str], row_index: int, feature: str) -> Mapping[str, Any]:
         entity_id = str(ids[row_index]) if row_index < len(ids) else ""
