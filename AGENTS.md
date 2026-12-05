@@ -1,0 +1,35 @@
+# Working on SoftCPS REC Simulator
+
+## Repository and consumers
+
+- This is `Soft-CPS-Research-Group/Simulator`, the SoftCPS distribution of CityLearn. Install `softcpsrecsimulator`; use the `citylearn` import and CLI. Use an isolated environment for the fork because both distributions install the same import. Read [release notes](docs/releases.md) for the current upstream alignment and [`citylearn/__init__.py`](citylearn/__init__.py) for the package version.
+- The simulator owns dataset loading, equipment and grid physics, observations and actions, native baselines, KPIs and evidence exports. [Algorithms](https://github.com/Soft-CPS-Research-Group/Algorithms) owns the external policy and training-job runtime and pins this package. The [dataset generator](https://github.com/Soft-CPS-Research-Group/citylearn-dataset-generator) produces separate inputs; the [CityLearn UI](https://github.com/Soft-CPS-Research-Group/citylearn-ui) reads exported results.
+- Use `CityLearnEnv` in [`citylearn/citylearn.py`](citylearn/citylearn.py) and the CLI in [`citylearn/__main__.py`](citylearn/__main__.py) as public entry points. Locate loading, actions, runtime, electrical limits, entity layout and evaluation owners in the [internal architecture map](docs/developer_guide.md#internal-architecture). Keep implementation changes in the owning module and preserve the public API.
+
+## Contracts to preserve
+
+- Match `seconds_per_time_step` to the input series. Time-series energy is in kWh per step, physical power and limits in kW, and SOC is a fraction. Convert at the documented boundary, once. Keep global dataset indices and timestamps when loading an inclusive cropped window. Exercise the affected event inside the test window. [Data units](docs/data_unit_contract.md) · [Schema contract](docs/schema_reference.md) · [Temporal evidence](docs/temporal_reproducibility.md)
+- Keep flat vector order and bounds aligned with `observation_names` and `action_names`. For dynamic topology use the entity interface. Preserve table schemas, stable asset identities, edge indexing, action bindings and layout invalidation across reset and step. Add or version consumer-visible fields deliberately. [Observation and action interfaces](docs/interfaces_flat_entity.md)
+- Runtime applies electrical limits and device constraints after the controller requests actions. Preserve requested, limited and applied feedback separately. For outages keep the sequential live-energy checks. In fault-detection evaluations use the intended observation visibility and keep hidden truth out of policy inputs. [Action feedback](docs/actions_reference.md) · [Robustness](docs/robustness_reference.md)
+- Preserve KPI names, units, missing values, evaluated scope and reference definitions. The native BAU rollout and the conventional counterfactual have separate contracts. Compare policies on matched inputs, windows, settings, seeds and reference policy; check the exported manifests before interpreting differences. [Baselines](docs/baselines.md) · [KPIs](docs/kpis_reference.md) · [Comparison](docs/running_simulations.md#comparing-two-exported-runs)
+
+## Work and verify
+
+- Develop from the repository root with an activated Python 3.10+ environment. For a fresh checkout, create it with `python3 -m venv .venv`, activate with `. .venv/bin/activate`, and install with `python -m pip install -e .`. Add test dependencies using the [development setup](docs/developer_guide.md#local-environment). The command below uses the bundled fixture offline and writes `handover-evaluation_v2.csv`. For package or export changes, run the [installed-wheel smoke](scripts/ci/installed_export_smoke.py) outside the checkout as in [CI](.github/workflows/run_tests.yml) to check balanced execution, KPIs, BAU and the manifest.
+
+```sh
+out="$(mktemp -d)"
+python -m citylearn simulate tests/data/minute_ev_demo/schema.json --offline \
+  --env_kwargs '{"episode_time_steps":4,"interface":"flat","central_agent":false,"render_mode":"none"}' \
+  --random_seed 0 --simulation_id handover --output_directory "$out" evaluate
+```
+
+- For a code change, run the affected tests with `python -m pytest -q <test-path>`. Use `tests/test_dataset_loader_window_parquet.py` for cropped data and `tests/test_entity_interface_contract.py` for entity bindings. For cropped robustness or BAU behavior, start at `tests/test_302_windowed_robustness_and_bau.py` and check both the full and cropped loads. For BAU/KPI changes, also use `tests/test_kpi_reference_consistency.py`. Add behaviour and regression cases as required by [CONTRIBUTING.md](CONTRIBUTING.md). Use `python -m pytest -q tests/unit` for the fast suite and `python -m ruff check citylearn tests scripts/manual scripts/ci` for the CI lint scope.
+- For changes to physics, KPIs or the entity contract, run the relevant [strict audits](docs/developer_guide.md#portable-tests-and-mandatory-audit-verification) with evidence outside the checkout. The full command is `python scripts/audit/run_full_audit.py --strict --output-dir <new-output-dir>`. Verification fails on missing dependencies or reference drift. Use `--report-only` for diagnostics and capture any intentional reference update separately. Preserve the existing fixtures until the change has been reviewed.
+- For documentation-only changes, check the affected links and commands. Before a pull request, use the verification and sign-off requirements in [CONTRIBUTING.md](CONTRIBUTING.md). When a change affects simulated results on the bundled datasets, document the compatibility setting and migration in the same change.
+
+## Generate, export and release
+
+- Named datasets resolve to the fork's versioned release tag by default. For bundled `pt_rec_*`, use the [Portugal dataset guide](docs/portugal_rec_datasets.md) and its edition-specific deposit as the generation references. For a full rebuild, first locate that edition's generator and input snapshot. The [historical reproduction procedure](docs/portugal_rec_native/Reproduzir.md) and `scripts/revise_portugal_realism.py` apply to the retired `rec_pt_2023_*_v2` series. For the Lisbon calendar correction alone, use [the day-type tool](scripts/manual/rewrite_pt_rec_day_type.py) on a writable copy with `pyarrow==18.1.0` and run `tests/test_pt_rec_day_type.py`. Use the [dataset contract](docs/dataset_reference.md) for file and schema requirements.
+- Generate KPI evidence with `CityLearnEnv.export_final_kpis()`. Supply a controller identity before exporting paired experiments and keep the provenance manifest with the results. Follow the [running guide](docs/running_simulations.md) for CSV/Parquet and time-series options. Keep ad hoc exports and audit reports outside source control.
+- For release work, follow the [SoftCPS publishing guide](docs/publishing.md). It specifies wheel/sdist checks, the installed-wheel export smoke test, the `softcpsrecsimulator-v<version>` tag and the separate PyPI publication step. Keep the upstream tags and use the fork's package and release workflows.
