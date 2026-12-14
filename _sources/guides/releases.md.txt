@@ -7,6 +7,23 @@ describe the scope of that release rather than a new execution on this checkout.
 
 Default release owner for this fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.1.0 — 2026-12-14
+
+A new opt-in forecast window reads consecutive native intervals for one
+active site. It returns non-shiftable demand and PV in kW, tariffs per kWh,
+delivery steps and a price publication mask. Existing flat and entity
+observations, physics and KPI definitions remain unchanged. See the
+[migration guide](migration.md#softcps-310) for causal and perfect inputs.
+
+Validation covers cold starts, publication boundaries, end-of-series
+handling, non-hourly grids and both observation interfaces. Existing
+datasets and saved policy layouts require no migration. No forecast
+accuracy or controller performance claim is implied.
+
+The occupant model reader accepts numeric decision trees and forests from
+scikit-learn 1.10. Categorical or unrecognised splits remain outside the
+NumPy reader.
+
 ## v3.0.2 — 2026-12-04
 
 This patch builds on [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3)

@@ -3,6 +3,35 @@
 Both the distribution and import name are `citylearn`. Install it from PyPI, or
 use the [developer guide](developer_guide.md) for a repository checkout.
 
+## SoftCPS 3.1.0
+
+Install `softcpsrecsimulator` and import `citylearn`. Existing controllers
+require no change. After reset, request only the window you need.
+
+```python
+site = env.buildings[0].name
+window = env.forecast_window(site, steps=96)
+print(window.steps, window.non_shiftable_kw, window.solar_kw)
+print(window.price_per_kwh, window.published_price)
+```
+
+The first delivery is the current episode step. At 15 minutes per step,
+96 entries cover 24 hours. Demand excludes flexible loads. By default the
+window repeats the last 86,400 seconds of settled measurements, using the
+last settled value if the matching interval is missing at startup. With no
+history, demand and PV are NaN. Only the current tariff is known by default.
+Supply `price_release_steps` on the same episode clock (one release index per
+delivery, NaN if unknown) to admit published prices. Other prices use
+persistence. The mask distinguishes estimates from published values.
+
+Use `method="actual_future"` only for an explicitly labelled perfect
+load/PV benchmark. Values outside the episode are NaN. Future equipment
+changes are not anticipated. Neither mode changes the policy observation
+spaces or records windows on disk. Disturbed environments require received
+observations. For prepared series, including historical warm-up or a
+separate continuation, use `citylearn.forecast.forecast_window` with
+aligned kWh arrays and release steps relative to their first row.
+
 ## Keep the controller loop explicit
 
 ```python
