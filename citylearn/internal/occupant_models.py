@@ -18,7 +18,8 @@ class counts in the leaves and normalise them per tree; later releases store cla
 use them as stored. Releases before 1.3 reject missing (NaN) inputs; later ones store at each
 split which child receives them (``missing_go_to_left``), and NaN inputs follow it as in
 ``Tree.apply`` (only 1.3's forests still rejected NaN on input). Infinite inputs are rejected, as
-in scikit-learn. Trees whose nodes hold other fields are left to the installed scikit-learn.
+in scikit-learn. From 1.10 the node declares the split kind. Only numeric thresholds are
+evaluated here. Categorical splits and unknown layouts require the installed scikit-learn.
 """
 from __future__ import annotations
 
@@ -115,8 +116,9 @@ class _RestrictedUnpickler(pickle.Unpickler):
 
 
 _NODE_FIELDS = ('left_child', 'right_child', 'feature', 'threshold', 'impurity', 'n_node_samples', 'weighted_n_node_samples')
-# Node layouts evaluated here: scikit-learn < 1.3, and >= 1.3 with missing-value routing.
-_NODE_LAYOUTS = (frozenset(_NODE_FIELDS), frozenset(_NODE_FIELDS + ('missing_go_to_left',)))
+# scikit-learn 1.3 added missing-value routing and 1.10 added split kinds.
+_ROUTED_FIELDS = frozenset(_NODE_FIELDS + ('missing_go_to_left',))
+_NODE_LAYOUTS = (frozenset(_NODE_FIELDS), _ROUTED_FIELDS, _ROUTED_FIELDS | {'split_kind', 'left_cat_bitset'})
 
 
 def _sklearn_release(state: Mapping[str, Any]) -> tuple:
@@ -136,6 +138,13 @@ class _TreeArrays:
         fields = frozenset(nodes.dtype.names or ())
         if fields not in _NODE_LAYOUTS:
             raise UnsupportedModelError(f'Tree nodes with fields {sorted(fields)} are not supported.')
+
+        if 'split_kind' in fields:
+            # sklearn.tree._utils: SPLIT_LEAF = -1, SPLIT_NUMERIC = 0. Bitset
+            # and hash-based categorical routing cannot use a numeric threshold.
+            expected = np.where(nodes['left_child'] == -1, -1, 0)
+            if not np.array_equal(nodes['split_kind'], expected):
+                raise UnsupportedModelError('Only numeric tree splits are supported.')
 
         self.left = np.asarray(nodes['left_child'], dtype='int64')
         self.right = np.asarray(nodes['right_child'], dtype='int64')

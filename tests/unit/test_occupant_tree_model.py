@@ -92,6 +92,23 @@ def test_unknown_node_layout_is_left_to_scikit_learn(tmp_path):
         TreeClassifierModel.from_pickle(path)
 
 
+@pytest.mark.parametrize("kind", [1, 2, 7])
+def test_non_numeric_splits_are_never_evaluated_as_thresholds(tmp_path, kind):
+    pytest.importorskip("sklearn")
+    from sklearn.tree import DecisionTreeClassifier
+
+    reference = DecisionTreeClassifier(random_state=0).fit([[0], [1]], [0, 1])
+    state = reference.tree_.__getstate__()
+    if "split_kind" not in state["nodes"].dtype.names:
+        pytest.skip("Split kind was introduced in scikit-learn 1.10")
+    state["nodes"]["split_kind"][0] = kind
+    reference.tree_.__setstate__(state)
+    path = tmp_path / "non_numeric.pkl"
+    path.write_bytes(pickle.dumps(reference, protocol=5))
+    with pytest.raises(UnsupportedModelError, match="numeric tree splits"):
+        TreeClassifierModel.from_pickle(path)
+
+
 def _release(version: str) -> tuple:
     return tuple(int(part) for part in version.split('.')[:2])
 

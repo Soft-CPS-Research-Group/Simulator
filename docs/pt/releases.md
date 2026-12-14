@@ -22,6 +22,10 @@ fim da série, os passos inferiores a uma hora e as duas interfaces de
 observação. Os dados e as políticas existentes dispensam migração.
 Estes testes não medem a qualidade das previsões ou dos controladores.
 
+O leitor de modelos de ocupação aceita árvores de decisão e florestas
+com divisões numéricas do scikit-learn 1.10. As divisões categóricas ou
+desconhecidas continuam fora do leitor NumPy.
+
 ## v3.0.2 — 2026-12-04
 
 Esta versão corretiva parte do [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3)
