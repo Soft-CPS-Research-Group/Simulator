@@ -667,4 +667,8 @@ def snapshot_payload(entity: "CityLearnEntityInterfaceService", context: Observa
         "edges": edges,
         "meta": meta,
     }
+    if entity.forecasts is not None:
+        # Point forecasts in forecast_config may use a different information set.
+        meta["forecast_observations"] = entity.forecasts.metadata()
+        payload["forecasts"] = entity.forecasts.observe(env, entity._building_ids)
     return payload

@@ -1267,6 +1267,12 @@ em `observations["meta"]["robustness"]`. Consulte a [referência de robustez](ro
 
 ## Interface entity: bundles de observação e previsões derivadas
 
+### `forecast_observations`
+
+Por defeito, a opção está ausente. Ao definir o bloco, `enabled` assume `true`. Use `enabled: false` para o desligar.
+Para receber séries em `entity`, defina `signals`. Pode ainda escolher `hours` (até 24)
+e `method`. Consulte [as dimensões, as máscaras e os intervalos](interfaces_flat_entity.md#séries-de-previsão-opcionais).
+
 ### `observation_bundles`
 
 Chave da raiz lida apenas com `interface: "entity"`. Cada valor é um bool ou `{"active": bool}`. Um nome de bundle mal

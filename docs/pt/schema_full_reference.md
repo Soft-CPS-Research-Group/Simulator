@@ -291,6 +291,12 @@ Estas chaves só são lidas com `"interface": "entity"`.
     "entity_demand_response": false,
     "entity_robustness": false
   },
+  "forecast_observations": {
+    "enabled": false,
+    "signals": ["non_shiftable_kw", "solar_kw", "price_per_kwh"],
+    "hours": 24,
+    "method": "daily_persistence"
+  },
   "derived_forecasts": {
     "load_pv_method": "daily_persistence",
     "persistence_period_seconds": 86400,
@@ -304,6 +310,7 @@ Estas chaves só são lidas com `"interface": "entity"`.
 | Chave | Aqui | Predefinição | Notas e alternativas |
 |---|---|---|---|
 | `observation_bundles.<bundle>` | todos `false` | `false` | Ligue os grupos de características de que precisa; `entity_base` está sempre ligado. |
+| `forecast_observations` | desativada | ausente | Para receber as séries indicadas em `signals`, use `interface="entity"` e `enabled=true`. `hours` admite até 24 horas. `method` escolhe entre `daily_persistence` e `actual_future`. |
 | `derived_forecasts.load_pv_method` | `"daily_persistence"` | `"daily_persistence"` | Persistência diária causal (`<= t - 1`); defina explicitamente `"actual_future"` para previsões oráculo de carga/FV. |
 | `derived_forecasts.persistence_period_seconds` | `86400` | `86400` | Período da persistência. |
 | `derived_forecasts.cold_start` | `"previous_step"` | `"previous_step"` | Fallback causal no Dia 0 (`t - 1` para `t > 0`, `0.0` em `t = 0`); o valor legado `"current_step"` é aceite como alias. |

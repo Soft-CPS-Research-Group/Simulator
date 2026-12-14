@@ -1,9 +1,33 @@
 # Moving an existing project to CityLearn v3
 
-Both the distribution and import name are `citylearn`. Install it from PyPI, or
+Install `softcpsrecsimulator` from PyPI and import `citylearn`, or
 use the [developer guide](developer_guide.md) for a repository checkout.
 
 Portuguese version: [pt/migration.md](pt/migration.md).
+
+## SoftCPS 3.2.0
+
+Existing configurations can keep using `env.forecast_window`. To receive
+series directly from `reset` and `step`, select signals in entity mode.
+
+```python
+from citylearn import CityLearnEnv
+
+env = CityLearnEnv(
+    schema, interface="entity",
+    forecast_observations={"signals": ["solar_kw", "price_per_kwh"], "hours": 6},
+)
+obs, info = env.reset()
+solar = obs["forecasts"]["solar_kw"]
+available = obs["forecasts"]["valid"]["solar_kw"]
+```
+
+Omit `hours` for 24 hours or choose a shorter horizon in whole steps.
+Omit `forecast_observations` from both the schema and constructor to keep
+the original layout. To override a schema request, pass
+`forecast_observations={"enabled": False}`. See
+[optional forecast series](interfaces_flat_entity.md#optional-forecast-series)
+for the available signals and information limits.
 
 ## SoftCPS 3.1.0
 

@@ -12,17 +12,17 @@ It is a fork-based project used for research and experimentation on:
 - local community market settlement and KPI analysis.
 - entity-mode RL observation contracts with derived forecasts, physical deadlines,
   feasible action capacity and requested/limited/applied action feedback.
+- optional forecast series for demand, solar production and prices in entity observations,
 - dynamic member and asset topology with repeatable multi-episode reset semantics.
 
-Current source release: `3.1.0`, based on [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3).
-Use Python 3.10 or newer. The [migration guide](https://github.com/Soft-CPS-Research-Group/Simulator/blob/master/docs/migration.md#upgrade-from-softcps-220-to-300)
+Current source release: `3.2.0`, based on [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3).
+Use Python 3.10 or newer. The [migration guide](https://github.com/Soft-CPS-Research-Group/Simulator/blob/master/docs/migration.md#softcps-320)
 covers observation changes, controller and KPI compatibility, and optional dependencies.
 
 ## Project Positioning
 
-This package distributes the same simulator code as
-[CityLearn](https://github.com/citylearn-project/CityLearn), under the
-`softcpsrecsimulator` name, with additional SoftCPS datasets.
+SoftCPS extends [CityLearn](https://github.com/citylearn-project/CityLearn)
+with energy-community simulation features and additional datasets.
 
 ## Installation
 

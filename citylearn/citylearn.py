@@ -40,6 +40,7 @@ from citylearn.internal.baseline import BaselineEVChargingSource, CityLearnBusin
 from citylearn.internal.physics_invariants import CityLearnPhysicsInvariantService
 from citylearn.internal.provenance import CityLearnProvenanceService
 from citylearn.internal.runtime import CityLearnRuntimeService
+from citylearn.internal.entity_forecasts import EntityForecasts, check_forecast_access
 from citylearn.internal.entity_interface import CityLearnEntityInterfaceService
 from citylearn.internal.histories import RowHistory, ScalarHistory, default_history
 from citylearn.internal.topology import CityLearnTopologyService
@@ -200,6 +201,9 @@ class CityLearnEnv(Environment, Env):
         Observation and action contract: ``'flat'`` (default) returns one vector per agent; ``'entity'`` returns
         tables of buildings, chargers, EVs and other assets with their edges. Overrides the schema key.
         See the flat and entity interfaces guide.
+    forecast_observations: Mapping[str, Any], optional
+        Entity-only series by building. Select ``signals``, optionally ``hours`` (default and maximum 24)
+        and ``method`` (default ``daily_persistence``). Omit to keep the original observation contract.
     topology_mode: str, optional
         ``'static'`` (default) keeps the members and assets of the schema for the whole episode; ``'dynamic'``
         applies the schema's ``topology_events`` (members and assets joining or leaving) and requires
@@ -295,7 +299,7 @@ class CityLearnEnv(Environment, Env):
         'episode_time_steps', 'rolling_episode_split', 'random_episode_split', 'seconds_per_time_step',
         'reward_function', 'reward_function_kwargs', 'central_agent', 'shared_observations', 'active_observations',
         'inactive_observations', 'active_actions', 'inactive_actions', 'simulate_power_outage', 'solar_generation',
-        'random_seed', 'offline', 'time_step_ratio', 'interface', 'topology_mode', 'start_date',
+        'random_seed', 'offline', 'time_step_ratio', 'interface', 'topology_mode', 'start_date', 'forecast_observations',
         'episode_split_boundary', 'time_step_ratio_mode', 'random_stream_version', 'physics_version', 'evaluation_window',
         'district_electrical_service',
         'baseline_version', 'ev_soc_carryover', 'random_stream_namespace',
@@ -312,7 +316,7 @@ class CityLearnEnv(Environment, Env):
         interface: str = None,
         topology_mode: str = None,
         start_date: Union[str, datetime.date] = None, render_session_name: str = None, render_mode: str = 'none',
-        export_kpis_on_episode_end: bool = None, **kwargs: Any
+        export_kpis_on_episode_end: bool = None, forecast_observations: Mapping[str, Any] = None, **kwargs: Any
     ):
         episode_split_boundary = kwargs.pop('episode_split_boundary', None)
         ev_soc_carryover = kwargs.pop('ev_soc_carryover', None)
@@ -635,6 +639,10 @@ class CityLearnEnv(Environment, Env):
 
         # now call super class initialization and set episode tracker now that buildings are set
         super().__init__(seconds_per_time_step=seconds_per_time_step, random_seed=self.random_seed, episode_tracker=episode_tracker, time_step_ratio=self.time_step_ratio)
+
+        if forecast_observations is None:
+            forecast_observations = self.schema.get('forecast_observations')
+        self._entity_service.forecasts = EntityForecasts.from_config(forecast_observations, self)
 
         # set other class variables
         self.episode_time_steps = episode_time_steps
@@ -1067,19 +1075,14 @@ class CityLearnEnv(Environment, Env):
         for price publication, cold starts and the explicit perfect benchmark.
         Disturbed scenarios require their own received observations.
         """
-        if self._robustness_service.enabled:
-            raise ValueError("Forecast windows require undisturbed inputs or a received forecast")
+        check_forecast_access(self)
         building = next((b for b in self.buildings if b.name == building_name), None)
         if building is None:
             raise KeyError(f"Inactive or unknown building: {building_name}")
         start = 0
         if self.topology_mode == 'dynamic':
             # Only the last period can be sampled. Never use a pre-admission reading.
-            period = max(1, round(persistence_period_seconds / self.seconds_per_time_step))
-            for t in range(self.time_step - 1, max(-1, self.time_step - period - 1), -1):
-                if building_name not in self._topology_service.active_member_ids_at(t):
-                    start = t + 1
-                    break
+            start = self._topology_service.current_membership_start(building_name)
         ratio = building.time_step_ratio or 1.0
         load = building.energy_simulation.non_shiftable_load
         return forecast_window(

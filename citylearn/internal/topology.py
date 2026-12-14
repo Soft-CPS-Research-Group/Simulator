@@ -308,6 +308,15 @@ class CityLearnTopologyService:
     def active_member_ids_at(self, time_step: int) -> List[str]:
         return self._history_lookup(self._active_member_history, time_step, list(self._active_member_ids))
 
+    def current_membership_start(self, member_id: str) -> int:
+        """Start of this admission, including rejoins. History stores changes, not every step."""
+        start = 0
+        for step, members in reversed(self._active_member_history.items()):
+            if member_id not in members:
+                break
+            start = step
+        return start
+
     def active_ev_ids_at(self, time_step: int) -> List[str]:
         return self._history_lookup(self._active_ev_history, time_step, list(self._active_ev_ids))
 

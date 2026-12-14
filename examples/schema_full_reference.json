@@ -155,6 +155,12 @@
     "entity_demand_response": false,
     "entity_robustness": false
   },
+  "forecast_observations": {
+    "enabled": false,
+    "signals": ["non_shiftable_kw", "solar_kw", "price_per_kwh"],
+    "hours": 24,
+    "method": "daily_persistence"
+  },
   "derived_forecasts": {
     "load_pv_method": "daily_persistence",
     "persistence_period_seconds": 86400,

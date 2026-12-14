@@ -290,6 +290,12 @@ These keys are read only with `"interface": "entity"`.
     "entity_demand_response": false,
     "entity_robustness": false
   },
+  "forecast_observations": {
+    "enabled": false,
+    "signals": ["non_shiftable_kw", "solar_kw", "price_per_kwh"],
+    "hours": 24,
+    "method": "daily_persistence"
+  },
   "derived_forecasts": {
     "load_pv_method": "daily_persistence",
     "persistence_period_seconds": 86400,
@@ -303,6 +309,7 @@ These keys are read only with `"interface": "entity"`.
 | Key | Here | Default | Notes and alternatives |
 |---|---|---|---|
 | `observation_bundles.<bundle>` | all `false` | `false` | Turn on the feature groups you need; `entity_base` is always on. |
+| `forecast_observations` | disabled | absent | Use `interface="entity"` and `enabled=true` to receive the selected `signals`. Set `hours` up to 24 and choose `daily_persistence` or `actual_future` for `method`. |
 | `derived_forecasts.load_pv_method` | `"daily_persistence"` | `"daily_persistence"` | Causal daily persistence (`<= t - 1`); set `"actual_future"` explicitly for oracle load/PV forecasts. |
 | `derived_forecasts.persistence_period_seconds` | `86400` | `86400` | Persistence period. |
 | `derived_forecasts.cold_start` | `"previous_step"` | `"previous_step"` | Causal Day 0 fallback (`t - 1` for `t > 0`, `0.0` at `t = 0`); legacy `"current_step"` is accepted as an alias. |

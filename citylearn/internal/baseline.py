@@ -438,6 +438,8 @@ class CityLearnBusinessAsUsualBaselineService:
         schema = deepcopy(env.schema)
         robust = False
         if isinstance(schema, dict):
+            # BAU never requests policy forecast windows.
+            schema.pop('forecast_observations', None)
             schema['render'] = False
             schema['render_mode'] = 'none'
             schema['export_kpis_on_episode_end'] = False

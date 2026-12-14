@@ -350,6 +350,7 @@ class CityLearnEntityInterfaceService:
 
     def __init__(self, env):
         self.env = env
+        self.forecasts = None
         self._initialized = False
         self._layout_topology_version = -1
         self._observation_bundles = self._resolve_observation_bundles()
@@ -373,6 +374,9 @@ class CityLearnEntityInterfaceService:
         self._build_entity_layout()
         self._build_spaces()
         self._build_specs()
+        if self.forecasts is not None:
+            self._observation_space.spaces["forecasts"] = self.forecasts.space(len(self._building_ids))
+            self._specs["forecasts"] = self.forecasts.specs(self._building_ids)
         self._initialized = True
         self._layout_topology_version = int(getattr(self.env, 'topology_version', 0))
 

@@ -1252,6 +1252,12 @@ exposed under `observations["meta"]["robustness"]`. See the [robustness referenc
 
 ## Entity interface: observation bundles and derived forecasts
 
+### `forecast_observations`
+
+Omit this block to disable series. When present, `enabled` defaults to `true`. Set `enabled: false` to disable it explicitly.
+Optional entity series. Set `signals` and optionally `hours` (up to 24) and `method`.
+See [shapes, masks and delivery times](interfaces_flat_entity.md#optional-forecast-series).
+
 ### `observation_bundles`
 
 Root key read with `interface: "entity"` only. Each value is a bool or `{"active": bool}`. A misspelt bundle name is

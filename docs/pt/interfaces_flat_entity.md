@@ -162,6 +162,41 @@ sensores, o estado dos canais de atuadores e o estado da comunicação
 comunidade/nuvem são partes independentes do contrato. Um VE normalmente
 desligado não é um carregador avariado.
 
+## Séries de previsão opcionais
+
+Defina `forecast_observations` no esquema ou no construtor. O construtor tem prioridade.
+Sem esta opção, mantêm-se as três chaves habituais. Quando a opção está ativa, as
+observações de `reset()` e `step()` incluem também `forecasts`. As colunas das tabelas
+e a correspondência entre ações e equipamentos mantêm-se.
+
+```python
+env = CityLearnEnv(
+    schema, interface="entity",
+    forecast_observations={"signals": ["solar_kw", "price_per_kwh"], "hours": 6},
+)
+obs, info = env.reset()
+solar = obs["forecasts"]["solar_kw"]
+available = obs["forecasts"]["valid"]["solar_kw"]
+published = obs["forecasts"]["published_price"]
+```
+
+Escolha uma ou mais séries entre `non_shiftable_kw`, `solar_kw` e `price_per_kwh`.
+O horizonte é de 24 horas por defeito. Pode pedir menos horas, desde que correspondam
+a um número inteiro de passos. A primeira coluna é o intervalo atual. Com passos de
+15 minutos, há 96 colunas por defeito e 24 neste exemplo. As linhas seguem a ordem
+dos edifícios em `env.entity_specs["forecasts"]["ids"]`. Consulte os identificadores
+após cada mudança de topologia.
+
+Cada série tem uma máscara `valid`. Quando um valor falta, a série e a máscara
+valem zero nessa posição. Nos preços, `published_price` distingue as tarifas
+publicadas das estimativas. Sem calendário de publicação, o simulador usa o preço
+atual e estima os seguintes com o histórico. Por defeito, `method="daily_persistence"`
+usa medições de consumo e produção solar já concluídas desde a admissão do edifício.
+Para ensaios com conhecimento perfeito, `method="actual_future"` permite ler os valores
+reais de consumo e produção solar dentro do episódio. As regras de publicação do preço
+mantêm-se. Os cenários com perturbações exigem previsões recebidas. O simulador não
+grava um arquivo de janelas em disco.
+
 ## Limites das observações
 
 `observation_space` declara um `low` e um `high` para cada observação, nas duas

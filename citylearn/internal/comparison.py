@@ -168,7 +168,7 @@ def context(env, data_files):
     schema = deepcopy(env.schema)
     root = str(Path(schema.get('root_directory') or '.').resolve())
     ignored = {'root_directory', 'reward_function', 'central_agent', 'interface', 'shared_observations',
-               'observations', 'actions', 'observation_bundles', 'community_market', 'random_seed', 'random_stream_version',
+               'observations', 'actions', 'observation_bundles', 'forecast_observations', 'community_market', 'random_seed', 'random_stream_version',
                'render', 'render_mode', 'render_directory', 'render_file_format', 'debug_timing',
                'metrics_log_interval', 'check_observation_limits', 'physics_invariant_checks',
                'export_kpis_on_episode_end', 'evaluation_window', 'district_electrical_service',
@@ -185,6 +185,9 @@ def context(env, data_files):
         physical['robustness'].pop('agent_observation_contract', None)
     observation = {k: schema.get(k) for k in ('observations', 'observation_bundles', 'derived_forecasts')}
     observation.update(interface=env.interface, agent_contract=configuration(env))
+    if env.interface == 'entity' and env._entity_service.forecasts is not None:
+        # Keep perfect and causal inputs distinguishable without hashing the rolling arrays.
+        observation['forecast_observations'] = env.entity_specs['forecasts']
     snapshot = getattr(env, '_input_snapshot', None) or {}
     files = {name: file_key(name, row['path'], root) for name, row in snapshot.items()}
     tracker = env.episode_tracker

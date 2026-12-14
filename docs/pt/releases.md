@@ -9,6 +9,22 @@ compatibilidade, alterações de contratos e âmbito da validação.
 
 Responsavel default por releases deste fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.2.0 — 2026-12-14
+
+Os agentes podem pedir séries de consumo, produção solar e preços através
+de `forecast_observations` na interface `entity`. As janelas começam no
+intervalo atual. O horizonte é de 24 horas por defeito e no máximo. Cada
+série indica quais os valores disponíveis. A série de preços distingue
+também as tarifas publicadas das estimativas.
+
+O método predefinido usa medições já concluídas. Os ensaios com conhecimento
+perfeito do consumo e da produção solar mantêm as regras de publicação dos
+preços. O manifesto de comparação regista a seleção efetiva. As configurações
+e os dados existentes continuam a funcionar. Os testes cobrem o início e o
+avanço do episódio, a falta de histórico, a entrada e reentrada de membros,
+a visibilidade das tarifas, a compatibilidade das interfaces e a comparação
+de ensaios. Consulte o [guia de migração](migration.md#softcps-320).
+
 ## v3.1.0 — 2026-12-14
 
 A nova janela de previsões fornece intervalos consecutivos por local ativo.

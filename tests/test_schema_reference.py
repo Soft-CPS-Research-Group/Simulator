@@ -20,7 +20,7 @@ INVENTORY = {
         "simulation_end_time_step", "episode_time_steps", "rolling_episode_split", "random_episode_split",
         "episode_split_boundary", "ev_soc_carryover", "evaluation_window", "district_electrical_service", "time_axis", "timezone", "dataset_seconds_per_time_step",
         "dataset_contract_version", "terminal_observation_padding", "start_date", "reward_function", "agent",
-        "observations", "actions", "observation_bundles", "derived_forecasts", "topology_mode", "topology_events",
+        "observations", "actions", "observation_bundles", "derived_forecasts", "forecast_observations", "topology_mode", "topology_events",
         "buildings", "electric_vehicles_def", "ev_departure_within_tolerance", "ev_departure_service_tolerance",
         "business_as_usual_ev_charge_target", "community_market", "demand_response", "robustness", "render_mode",
         "render", "render_file_format", "render_chunk_size", "render_session_name", "export_kpis_on_episode_end",
@@ -37,6 +37,7 @@ INVENTORY = {
         "entity_forecasts_derived", "entity_temporal_derived", "entity_action_feedback", "entity_demand_response",
         "entity_robustness",
     },
+    "forecast_observations": {"enabled", "signals", "hours", "method"},
     "derived_forecasts": {"load_pv_method", "persistence_period_seconds", "cold_start", "price_source",
                           "price_horizon_steps"},
     "building": {
@@ -157,7 +158,7 @@ LOADER_FILES = (
     "internal/loading.py", "internal/loading_components.py", "internal/loading_inputs.py", "internal/temporal.py",
     "internal/market_config.py", "internal/demand_response.py", "internal/robustness.py",
     "internal/observation_contract.py", "internal/topology.py", "internal/entity_interface.py",
-    "internal/grid_availability.py",
+    "internal/grid_availability.py", "internal/entity_forecasts.py",
 )
 SCHEMA_ACCESS = re.compile(
     r"\b[a-z_]*(?:schema|config|outage|occupant|attrs|attributes|modules|event|electrical_service|"
@@ -206,12 +207,13 @@ def test_inventory_matches_the_code_constants():
     from citylearn.citylearn import CityLearnEnv
     from citylearn.electric_vehicle_charger import Charger
     from citylearn.energy_model import Battery, DeferrableAppliance, ElectricHeater, Escalator, HeatPump, PV, StorageTank
-    from citylearn.internal import market_config
+    from citylearn.internal import entity_forecasts, market_config
     from citylearn.internal.entity_interface import CityLearnEntityInterfaceService
     from citylearn.internal.loading_components import _CHARGER_KEYS
     from citylearn.multi_community import MultiCommunityEnv
     from citylearn.power_outage import ReliabilityMetricsPowerOutage
 
+    assert entity_forecasts.CONFIG_KEYS == INVENTORY["forecast_observations"]
     assert set(market_config.KNOWN_KEYS) == INVENTORY["community_market"]
     assert set(market_config.KNOWN_KPI_KEYS) == INVENTORY["community_market.kpis"]
     assert set(_CHARGER_KEYS) == INVENTORY["charger"]
@@ -267,6 +269,7 @@ def reference_levels(schema):
         "action": list(schema["actions"].values()),
         "observation_bundles": [schema["observation_bundles"]],
         "derived_forecasts": [schema["derived_forecasts"]],
+        "forecast_observations": [schema["forecast_observations"]],
         "building": buildings,
         "device": devices,
         "charger": chargers,
