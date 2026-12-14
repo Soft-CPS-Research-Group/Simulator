@@ -6,6 +6,37 @@ usar uma cópia do repositório.
 
 Versão em inglês: [../migration.md](../migration.md).
 
+## SoftCPS 3.1.0
+
+Instale `softcpsrecsimulator` e importe `citylearn`. Os controladores existentes
+continuam a funcionar. Depois de `reset`, peça apenas a janela necessária.
+
+```python
+site = env.buildings[0].name
+window = env.forecast_window(site, steps=96)
+print(window.steps, window.non_shiftable_kw, window.solar_kw)
+print(window.price_per_kwh, window.published_price)
+```
+
+O primeiro valor corresponde ao passo atual do episódio. Com passos de 15
+minutos, 96 valores cobrem 24 horas. O consumo exclui as cargas flexíveis.
+Por defeito, a janela repete as medições concluídas nas últimas 24 horas.
+Se faltar o período correspondente no arranque, usa a última leitura
+concluída. Sem histórico, o consumo e a produção devolvem NaN. Por defeito,
+só a tarifa atual é conhecida. Para incluir preços publicados, indique em
+`price_release_steps` o passo de publicação de cada entrega no relógio do
+episódio, com NaN para os desconhecidos. A máscara distingue os preços
+publicados dos estimados por persistência.
+
+Reserve `method="actual_future"` para uma referência identificada como
+perfeita no consumo e na produção. Fora do episódio, ambos devolvem NaN.
+A janela não antecipa alterações de equipamentos. Os dois modos preservam
+os espaços de observação e dispensam a gravação das janelas em disco.
+Em cenários com perturbações, use as observações recebidas. Para séries
+preparadas com histórico anterior ou continuação, use
+`citylearn.forecast.forecast_window` com vetores de energia em kWh e passos
+de publicação relativos à primeira linha.
+
 ## Mantenha explícito o ciclo do controlador
 
 ```python

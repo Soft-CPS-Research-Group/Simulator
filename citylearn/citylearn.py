@@ -31,6 +31,7 @@ from citylearn.data import (
 from citylearn.electric_vehicle import ElectricVehicle
 from citylearn.energy_model import Battery as Battery, DeferrableAppliance, PV as PV
 from citylearn.exporter import EpisodeExporter
+from citylearn.forecast import ForecastWindow, forecast_window
 from citylearn.internal.market_history import MarketSettlementHistory
 from citylearn.internal.kpi import CityLearnKPIService
 from citylearn.internal.kpi_population import ActivePopulation
@@ -1054,6 +1055,42 @@ class CityLearnEnv(Environment, Env):
             action_space = [b.action_space for b in self.buildings]
 
         return action_space
+
+    def forecast_window(
+        self, building_name: str, steps: int, *, method: str = "daily_persistence",
+        price_release_steps=None, persistence_period_seconds: float = 86400,
+    ) -> ForecastWindow:
+        """Observe consecutive native steps starting now, outside the flat/entity spaces.
+
+        Uses the current episode clock, active building and installed PV. Future
+        equipment changes are not anticipated. See :func:`citylearn.forecast.forecast_window`
+        for price publication, cold starts and the explicit perfect benchmark.
+        Disturbed scenarios require their own received observations.
+        """
+        if self._robustness_service.enabled:
+            raise ValueError("Forecast windows require undisturbed inputs or a received forecast")
+        building = next((b for b in self.buildings if b.name == building_name), None)
+        if building is None:
+            raise KeyError(f"Inactive or unknown building: {building_name}")
+        start = 0
+        if self.topology_mode == 'dynamic':
+            # Only the last period can be sampled. Never use a pre-admission reading.
+            period = max(1, round(persistence_period_seconds / self.seconds_per_time_step))
+            for t in range(self.time_step - 1, max(-1, self.time_step - period - 1), -1):
+                if building_name not in self._topology_service.active_member_ids_at(t):
+                    start = t + 1
+                    break
+        ratio = building.time_step_ratio or 1.0
+        load = building.energy_simulation.non_shiftable_load
+        return forecast_window(
+            issue_step=self.time_step, steps=steps, method=method,
+            non_shiftable_kwh=load if ratio == 1.0 else load * ratio,
+            solar_kwh=building._forecast_solar_generation(),
+            price_per_kwh=building.pricing.electricity_pricing,
+            seconds_per_time_step=self.seconds_per_time_step,
+            persistence_period_seconds=persistence_period_seconds,
+            price_release_steps=price_release_steps, meter_history_start_step=start,
+        )
 
     @property
     def observations(self) -> Union[List[List[float]], Mapping[str, Any]]:

@@ -9,6 +9,19 @@ Portuguese version: [pt/releases.md](pt/releases.md).
 
 Default release owner for this fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.1.0 — 2026-12-14
+
+A new opt-in forecast window reads consecutive native intervals for one
+active site. It returns non-shiftable demand and PV in kW, tariffs per kWh,
+delivery steps and a price publication mask. Existing flat and entity
+observations, physics and KPI definitions remain unchanged. See the
+[migration guide](migration.md#softcps-310) for causal and perfect inputs.
+
+Validation covers cold starts, publication boundaries, end-of-series
+handling, non-hourly grids and both observation interfaces. Existing
+datasets and saved policy layouts require no migration. No forecast
+accuracy or controller performance claim is implied.
+
 ## v3.0.2 — 2026-12-04
 
 This patch builds on [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3)

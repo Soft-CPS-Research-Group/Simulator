@@ -9,6 +9,19 @@ compatibilidade, alterações de contratos e âmbito da validação.
 
 Responsavel default por releases deste fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.1.0 — 2026-12-14
+
+A nova janela de previsões fornece intervalos consecutivos por local ativo.
+Inclui consumo não deslocável e produção fotovoltaica em kW, tarifa por kWh,
+índices de entrega e indicação dos preços publicados. As observações
+existentes, a física e os indicadores mantêm-se. Consulte o
+[guia de migração](migration.md#softcps-310).
+
+A validação cobre o arranque sem histórico, a publicação de preços, o
+fim da série, os passos inferiores a uma hora e as duas interfaces de
+observação. Os dados e as políticas existentes dispensam migração.
+Estes testes não medem a qualidade das previsões ou dos controladores.
+
 ## v3.0.2 — 2026-12-04
 
 Esta versão corretiva parte do [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3)

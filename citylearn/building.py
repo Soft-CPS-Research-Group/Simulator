@@ -2433,6 +2433,10 @@ class Building(Environment):
 
         return generation
 
+    def _forecast_solar_generation(self) -> np.ndarray:
+        """Episode PV in control-step kWh, preserving past asset replacements."""
+        return self.__solar_generation
+
     def _refresh_pv_generation_from(self, time_step: int) -> None:
         """Commit the current PV asset's production from ``time_step`` onward.
 
