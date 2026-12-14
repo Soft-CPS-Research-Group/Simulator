@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Index &mdash; SoftCPS REC Simulator 3.0.2 documentation</title>
+  <title>Index &mdash; SoftCPS REC Simulator 3.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -17,7 +17,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=3f474186"></script>
+      <script src="_static/documentation_options.js?v=dd1205ac"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -152,7 +152,7 @@
   changes listed under <a href="guides/releases.html">Unreleased</a> that are not yet in a PyPI release.
   Use the version selector or <strong>Other versions</strong> in the left sidebar to switch to the latest stable
   release or an earlier release (<code>pip show citylearn</code>), or open the <code>docs</code> folder of a tag on
-  GitHub, for example <a href="https://github.com/citylearn-project/CityLearn/tree/v3.0.2/docs">v3.0.2</a>.</p>
+  GitHub, for example <a href="https://github.com/citylearn-project/CityLearn/tree/v3.1.0/docs">v3.1.0</a>.</p>
 </div>
 
            <div itemprop="articleBody">
@@ -641,8 +641,6 @@
         <li><a href="api/citylearn.end_use_load_profiles.clustering.html#module-citylearn.end_use_load_profiles.clustering">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     citylearn.end_use_load_profiles.lstm_model
 
@@ -650,6 +648,8 @@
         <li><a href="api/citylearn.end_use_load_profiles.lstm_model.html#module-citylearn.end_use_load_profiles.lstm_model">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     citylearn.end_use_load_profiles.lstm_model.model
 
@@ -704,6 +704,13 @@
 
       <ul>
         <li><a href="api/citylearn.exporter.html#module-citylearn.exporter">module</a>
+</li>
+      </ul></li>
+      <li>
+    citylearn.forecast
+
+      <ul>
+        <li><a href="api/citylearn.forecast.html#module-citylearn.forecast">module</a>
 </li>
       </ul></li>
       <li>
@@ -1364,8 +1371,6 @@
 </li>
       <li><a href="api/citylearn.exporter.html#citylearn.exporter.EpisodeExporter.flush_render_buffer">flush_render_buffer() (citylearn.exporter.EpisodeExporter method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/citylearn.community_dataset.html#citylearn.community_dataset.InventoryBattery.force_set_soc">force_set_soc() (citylearn.community_dataset.InventoryBattery method)</a>
 
       <ul>
@@ -1374,6 +1379,16 @@
         <li><a href="api/citylearn.energy_model.html#citylearn.energy_model.StorageDevice.force_set_soc">(citylearn.energy_model.StorageDevice method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.forecast_window">forecast_window() (citylearn.citylearn.CityLearnEnv method)</a>
+
+      <ul>
+        <li><a href="api/citylearn.forecast.html#citylearn.forecast.forecast_window">(in module citylearn.forecast)</a>
+</li>
+      </ul></li>
+      <li><a href="api/citylearn.forecast.html#citylearn.forecast.ForecastWindow">ForecastWindow (class in citylearn.forecast)</a>
+</li>
       <li><a href="api/citylearn.dynamics.html#citylearn.dynamics.LSTMDynamics.forward">forward() (citylearn.dynamics.LSTMDynamics method)</a>
 
       <ul>
@@ -1904,6 +1919,8 @@
 </li>
         <li><a href="api/citylearn.exporter.html#module-citylearn.exporter">citylearn.exporter</a>
 </li>
+        <li><a href="api/citylearn.forecast.html#module-citylearn.forecast">citylearn.forecast</a>
+</li>
         <li><a href="api/citylearn.multi_community.html#module-citylearn.multi_community">citylearn.multi_community</a>
 </li>
         <li><a href="api/citylearn.occupant.html#module-citylearn.occupant">citylearn.occupant</a>
@@ -2099,6 +2116,8 @@
         <li><a href="api/citylearn.energy_model.html#citylearn.energy_model.ElectricDevice.nominal_power">(citylearn.energy_model.ElectricDevice property)</a>
 </li>
       </ul></li>
+      <li><a href="api/citylearn.forecast.html#citylearn.forecast.ForecastWindow.non_shiftable_kw">non_shiftable_kw (citylearn.forecast.ForecastWindow attribute)</a>
+</li>
       <li><a href="api/citylearn.building.html#citylearn.building.Building.non_shiftable_load">non_shiftable_load (citylearn.building.Building property)</a>
 
       <ul>
@@ -2303,8 +2322,6 @@
 </li>
       <li><a href="api/citylearn.power_outage.html#citylearn.power_outage.PowerOutage">PowerOutage (class in citylearn.power_outage)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/citylearn.agents.base.html#citylearn.agents.base.Agent.predict">predict() (citylearn.agents.base.Agent method)</a>
 
       <ul>
@@ -2323,6 +2340,8 @@
         <li><a href="api/citylearn.occupant.html#citylearn.occupant.Occupant.predict">(citylearn.occupant.Occupant method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/citylearn.agents.marlisa.html#citylearn.agents.marlisa.MARLISA.predict_demand">predict_demand() (citylearn.agents.marlisa.MARLISA method)</a>
 </li>
       <li><a href="api/citylearn.end_use_load_profiles.lstm_model.preprocessing.html#citylearn.end_use_load_profiles.lstm_model.preprocessing.preprocess_df">preprocess_df() (in module citylearn.end_use_load_profiles.lstm_model.preprocessing)</a>
@@ -2347,6 +2366,8 @@
 </li>
       <li><a href="api/citylearn.energy_model.html#citylearn.energy_model.Escalator.preview_state">preview_state() (citylearn.energy_model.Escalator method)</a>
 </li>
+      <li><a href="api/citylearn.forecast.html#citylearn.forecast.ForecastWindow.price_per_kwh">price_per_kwh (citylearn.forecast.ForecastWindow attribute)</a>
+</li>
       <li><a href="api/citylearn.building.html#citylearn.building.Building.pricing">pricing (citylearn.building.Building property)</a>
 </li>
       <li><a href="api/citylearn.data.html#citylearn.data.Pricing">Pricing (class in citylearn.data)</a>
@@ -2358,6 +2379,8 @@
       <li><a href="api/citylearn.data.html#citylearn.data.DeferrableApplianceSimulation.PROFILE_REQUIRED_COLUMNS">PROFILE_REQUIRED_COLUMNS (citylearn.data.DeferrableApplianceSimulation attribute)</a>
 </li>
       <li><a href="api/citylearn.reward_function.html#citylearn.reward_function.MultiBuildingRewardFunction.prune_dynamic_buildings">prune_dynamic_buildings() (citylearn.reward_function.MultiBuildingRewardFunction method)</a>
+</li>
+      <li><a href="api/citylearn.forecast.html#citylearn.forecast.ForecastWindow.published_price">published_price (citylearn.forecast.ForecastWindow attribute)</a>
 </li>
       <li><a href="api/citylearn.rl.html#citylearn.rl.RegressionBuffer.push">push() (citylearn.rl.RegressionBuffer method)</a>
 
@@ -2843,6 +2866,8 @@
         <li><a href="api/citylearn.citylearn.html#citylearn.citylearn.CityLearnEnv.solar_generation">(citylearn.citylearn.CityLearnEnv property)</a>
 </li>
       </ul></li>
+      <li><a href="api/citylearn.forecast.html#citylearn.forecast.ForecastWindow.solar_kw">solar_kw (citylearn.forecast.ForecastWindow attribute)</a>
+</li>
       <li><a href="api/citylearn.reward_function.html#citylearn.reward_function.SolarPenaltyAndComfortReward">SolarPenaltyAndComfortReward (class in citylearn.reward_function)</a>
 </li>
       <li><a href="api/citylearn.reward_function.html#citylearn.reward_function.SolarPenaltyReward">SolarPenaltyReward (class in citylearn.reward_function)</a>
@@ -2909,6 +2934,8 @@
         <li><a href="api/citylearn.wrappers.html#citylearn.wrappers.Wrapper.step_many">(citylearn.wrappers.Wrapper method)</a>
 </li>
       </ul></li>
+      <li><a href="api/citylearn.forecast.html#citylearn.forecast.ForecastWindow.steps">steps (citylearn.forecast.ForecastWindow attribute)</a>
+</li>
       <li><a href="api/citylearn.building.html#citylearn.building.Building.stochastic_power_outage">stochastic_power_outage (citylearn.building.Building property)</a>
 </li>
       <li><a href="api/citylearn.building.html#citylearn.building.Building.stochastic_power_outage_model">stochastic_power_outage_model (citylearn.building.Building property)</a>
