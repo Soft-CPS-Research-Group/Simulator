@@ -179,7 +179,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, windows-2025]  # macos-26 is arm64
+        os: [macos-15, windows-2025]  # Apple Silicon and Windows x64
         python-version: ["3.10", "3.14"]
 
     steps:
