@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flat and Entity Interfaces &mdash; SoftCPS REC Simulator 3.1.0 documentation</title>
+  <title>Flat and Entity Interfaces &mdash; SoftCPS REC Simulator 3.2.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -18,7 +18,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../_static/documentation_options.js?v=4f6ddb47"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -76,6 +76,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#flat-mode">Flat Mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#causal-observation-timing-flat-and-entity">Causal Observation Timing (<code class="docutils literal notranslate"><span class="pre">flat</span></code> and <code class="docutils literal notranslate"><span class="pre">entity</span></code>)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#entity-mode">Entity Mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#optional-forecast-series">Optional forecast series</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#observation-bounds">Observation Bounds</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#entity-specs"><code class="docutils literal notranslate"><span class="pre">entity_specs</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#temporal-semantics">Temporal Semantics</a></li>
@@ -168,7 +169,7 @@
   changes listed under <a href="releases.html">Unreleased</a> that are not yet in a PyPI release.
   Use the version selector or <strong>Other versions</strong> in the left sidebar to switch to the latest stable
   release or an earlier release (<code>pip show citylearn</code>), or open the <code>docs</code> folder of a tag on
-  GitHub, for example <a href="https://github.com/citylearn-project/CityLearn/tree/v3.1.0/docs">v3.1.0</a>.</p>
+  GitHub, for example <a href="https://github.com/citylearn-project/CityLearn/tree/v3.2.0/docs">v3.2.0</a>.</p>
 </div>
 
            <div itemprop="articleBody">
@@ -340,6 +341,34 @@ must derive that state from freshness, duration, semantic type and criticality.<
 <p>Asset connection, asset availability, sensor-channel state,
 actuator-channel state and community/cloud communication state are independent
 parts of the contract. A normally disconnected EV is not a failed charger.</p>
+</section>
+<section id="optional-forecast-series">
+<h2>Optional forecast series<a class="headerlink" href="#optional-forecast-series" title="Link to this heading"></a></h2>
+<p>Set <code class="docutils literal notranslate"><span class="pre">forecast_observations</span></code> in the schema or constructor. The constructor takes precedence.
+Omit the setting to keep the three original keys. With a selection, <code class="docutils literal notranslate"><span class="pre">reset()</span></code> and <code class="docutils literal notranslate"><span class="pre">step()</span></code>
+also return <code class="docutils literal notranslate"><span class="pre">forecasts</span></code>. Neither the table columns nor the action bindings change.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">env</span> <span class="o">=</span> <span class="n">CityLearnEnv</span><span class="p">(</span>
+    <span class="n">schema</span><span class="p">,</span> <span class="n">interface</span><span class="o">=</span><span class="s2">"entity"</span><span class="p">,</span>
+    <span class="n">forecast_observations</span><span class="o">=</span><span class="p">{</span><span class="s2">"signals"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"solar_kw"</span><span class="p">,</span> <span class="s2">"price_per_kwh"</span><span class="p">],</span> <span class="s2">"hours"</span><span class="p">:</span> <span class="mi">6</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+<span class="n">solar</span> <span class="o">=</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"forecasts"</span><span class="p">][</span><span class="s2">"solar_kw"</span><span class="p">]</span>
+<span class="n">available</span> <span class="o">=</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"forecasts"</span><span class="p">][</span><span class="s2">"valid"</span><span class="p">][</span><span class="s2">"solar_kw"</span><span class="p">]</span>
+<span class="n">published</span> <span class="o">=</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"forecasts"</span><span class="p">][</span><span class="s2">"published_price"</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>Select one or more of <code class="docutils literal notranslate"><span class="pre">non_shiftable_kw</span></code>, <code class="docutils literal notranslate"><span class="pre">solar_kw</span></code> and <code class="docutils literal notranslate"><span class="pre">price_per_kwh</span></code>.
+The horizon defaults to 24 hours. Shorter positive windows must cover whole steps.
+Entries start at the current decision. A 15-minute grid gives 96 columns by default
+and 24 in this example. Rows follow <code class="docutils literal notranslate"><span class="pre">env.entity_specs[&quot;forecasts&quot;][&quot;ids&quot;]</span></code>, in building
+order. Read the updated IDs after a topology change.</p>
+<p>Each float32 array has a matching 0/1 validity mask. Unavailable deliveries are zero
+with validity 0. For price requests, <code class="docutils literal notranslate"><span class="pre">published_price</span></code> distinguishes the current
+tariff from estimates. Without a release calendar the simulator uses past prices
+for future deliveries. The default <code class="docutils literal notranslate"><span class="pre">method=&quot;daily_persistence&quot;</span></code> uses settled demand
+and PV since admission. Explicit <code class="docutils literal notranslate"><span class="pre">method=&quot;actual_future&quot;</span></code> selects perfect demand
+and PV within the episode for benchmarks. It preserves tariff visibility. Disturbed
+scenarios require received observations. No rolling archive is written.</p>
 </section>
 <section id="observation-bounds">
 <h2>Observation Bounds<a class="headerlink" href="#observation-bounds" title="Link to this heading"></a></h2>
