@@ -20,6 +20,10 @@ handling, non-hourly grids and both observation interfaces. Existing
 datasets and saved policy layouts require no migration. No forecast
 accuracy or controller performance claim is implied.
 
+The occupant model reader accepts numeric decision trees and forests from
+scikit-learn 1.10. Categorical or unrecognised splits remain outside the
+NumPy reader.
+
 ## v3.0.2 — 2026-12-04
 
 This patch builds on [CityLearn 3.9.3](https://github.com/citylearn-project/CityLearn/releases/tag/v3.9.3)
