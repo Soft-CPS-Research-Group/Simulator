@@ -158,6 +158,37 @@ Asset connection, asset availability, sensor-channel state,
 actuator-channel state and community/cloud communication state are independent
 parts of the contract. A normally disconnected EV is not a failed charger.
 
+## Optional forecast series
+
+Set `forecast_observations` in the schema or constructor. The constructor takes precedence.
+Omit the setting to keep the three original keys. With a selection, `reset()` and `step()`
+also return `forecasts`. Neither the table columns nor the action bindings change.
+
+```python
+env = CityLearnEnv(
+    schema, interface="entity",
+    forecast_observations={"signals": ["solar_kw", "price_per_kwh"], "hours": 6},
+)
+obs, info = env.reset()
+solar = obs["forecasts"]["solar_kw"]
+available = obs["forecasts"]["valid"]["solar_kw"]
+published = obs["forecasts"]["published_price"]
+```
+
+Select one or more of `non_shiftable_kw`, `solar_kw` and `price_per_kwh`.
+The horizon defaults to 24 hours. Shorter positive windows must cover whole steps.
+Entries start at the current decision. A 15-minute grid gives 96 columns by default
+and 24 in this example. Rows follow `env.entity_specs["forecasts"]["ids"]`, in building
+order. Read the updated IDs after a topology change.
+
+Each float32 array has a matching 0/1 validity mask. Unavailable deliveries are zero
+with validity 0. For price requests, `published_price` distinguishes the current
+tariff from estimates. Without a release calendar the simulator uses past prices
+for future deliveries. The default `method="daily_persistence"` uses settled demand
+and PV since admission. Explicit `method="actual_future"` selects perfect demand
+and PV within the episode for benchmarks. It preserves tariff visibility. Disturbed
+scenarios require received observations. No rolling archive is written.
+
 ## Observation Bounds
 
 `observation_space` declares a `low` and a `high` for every observation, in both

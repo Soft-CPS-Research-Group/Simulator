@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Releases &mdash; SoftCPS REC Simulator 3.1.0 documentation</title>
+  <title>Releases &mdash; SoftCPS REC Simulator 3.2.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -18,7 +18,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../_static/documentation_options.js?v=4f6ddb47"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -102,6 +102,7 @@
 <li class="toctree-l1"><a class="reference internal" href="developer_guide.html">Developer Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="publishing.html">Publishing Guide</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Releases</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#v3-2-0-2026-12-14">v3.2.0 — 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v3-1-0-2026-12-14">v3.1.0 — 2026-12-14</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v3-0-2-2026-12-04">v3.0.2 — 2026-12-04</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#v3-0-1-2026-12-03">v3.0.1 — 2026-12-03</a></li>
@@ -185,7 +186,7 @@
   <p><span class="citylearn-version-switcher" hidden>Version:
   <select id="citylearn-version-select" data-release="true"
           aria-label="Documentation version" style="margin-right: 1em;"></select></span>
-  This is the documentation of CityLearn 3.1.0<span id="citylearn-version-badge"></span>. Use the version
+  This is the documentation of CityLearn 3.2.0<span id="citylearn-version-badge"></span>. Use the version
   selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
   development documentation (<code>dev</code>).</p>
 </div>
@@ -199,6 +200,19 @@ publication procedure are maintained in the <a class="reference internal" href="
 Historical validation links point to immutable evidence in Git history; they
 describe the scope of that release rather than a new execution on this checkout.</p>
 <p>Default release owner for this fork: <a class="reference external" href="https://github.com/calofonseca">&#64;calofonseca</a>.</p>
+<section id="v3-2-0-2026-12-14">
+<span id="v320--2026-12-14"></span><h2>v3.2.0 — 2026-12-14<a class="headerlink" href="#v3-2-0-2026-12-14" title="Link to this heading"></a></h2>
+<p>Entity policies can now request selected demand, solar and tariff series
+through <code class="docutils literal notranslate"><span class="pre">forecast_observations</span></code>. Windows start at the current decision and
+default to 24 hours, the maximum. Each series has a validity mask. Price
+windows also indicate which deliveries have published prices.</p>
+<p>The default uses settled measurements. Explicit perfect demand and solar
+benchmarks retain the same tariff visibility. The comparison manifest records
+the effective selection. Existing policy layouts and datasets need no changes.
+Tests cover reset, step, missing history, admission and re-entry, tariff
+visibility, interface compatibility and pairing. See the
+<a class="reference internal" href="migration.html#softcps-3-2-0"><span class="std std-ref">migration guide</span></a>.</p>
+</section>
 <section id="v3-1-0-2026-12-14">
 <span id="v310--2026-12-14"></span><h2>v3.1.0 — 2026-12-14<a class="headerlink" href="#v3-1-0-2026-12-14" title="Link to this heading"></a></h2>
 <p>A new opt-in forecast window reads consecutive native intervals for one

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Moving an existing project to CityLearn v3 &mdash; SoftCPS REC Simulator 3.1.0 documentation</title>
+  <title>Moving an existing project to CityLearn v3 &mdash; SoftCPS REC Simulator 3.2.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -18,7 +18,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../_static/documentation_options.js?v=4f6ddb47"></script>
       <script src="../_static/doctools.js?v=9bcbadda"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -98,6 +98,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../references.html">References</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../contributing.html">Contributing</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Moving an existing project to CityLearn v3</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#softcps-3-2-0">SoftCPS 3.2.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#softcps-3-1-0">SoftCPS 3.1.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#keep-the-controller-loop-explicit">Keep the controller loop explicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#choose-the-interface-and-timestep">Choose the interface and timestep</a></li>
@@ -218,7 +219,7 @@
   <p><span class="citylearn-version-switcher" hidden>Version:
   <select id="citylearn-version-select" data-release="true"
           aria-label="Documentation version" style="margin-right: 1em;"></select></span>
-  This is the documentation of CityLearn 3.1.0<span id="citylearn-version-badge"></span>. Use the version
+  This is the documentation of CityLearn 3.2.0<span id="citylearn-version-badge"></span>. Use the version
   selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
   development documentation (<code>dev</code>).</p>
 </div>
@@ -227,8 +228,30 @@
              
   <section id="moving-an-existing-project-to-citylearn-v3">
 <h1>Moving an existing project to CityLearn v3<a class="headerlink" href="#moving-an-existing-project-to-citylearn-v3" title="Link to this heading"></a></h1>
-<p>Both the distribution and import name are <code class="docutils literal notranslate"><span class="pre">citylearn</span></code>. Install it from PyPI, or
+<p>Install <code class="docutils literal notranslate"><span class="pre">softcpsrecsimulator</span></code> from PyPI and import <code class="docutils literal notranslate"><span class="pre">citylearn</span></code>, or
 use the <a class="reference internal" href="developer_guide.html"><span class="std std-doc">developer guide</span></a> for a repository checkout.</p>
+<section id="softcps-3-2-0">
+<span id="softcps-320"></span><h2>SoftCPS 3.2.0<a class="headerlink" href="#softcps-3-2-0" title="Link to this heading"></a></h2>
+<p>Existing configurations can keep using <code class="docutils literal notranslate"><span class="pre">env.forecast_window</span></code>. To receive
+series directly from <code class="docutils literal notranslate"><span class="pre">reset</span></code> and <code class="docutils literal notranslate"><span class="pre">step</span></code>, select signals in entity mode.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">citylearn</span><span class="w"> </span><span class="kn">import</span> <span class="n">CityLearnEnv</span>
+
+<span class="n">env</span> <span class="o">=</span> <span class="n">CityLearnEnv</span><span class="p">(</span>
+    <span class="n">schema</span><span class="p">,</span> <span class="n">interface</span><span class="o">=</span><span class="s2">"entity"</span><span class="p">,</span>
+    <span class="n">forecast_observations</span><span class="o">=</span><span class="p">{</span><span class="s2">"signals"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"solar_kw"</span><span class="p">,</span> <span class="s2">"price_per_kwh"</span><span class="p">],</span> <span class="s2">"hours"</span><span class="p">:</span> <span class="mi">6</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+<span class="n">solar</span> <span class="o">=</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"forecasts"</span><span class="p">][</span><span class="s2">"solar_kw"</span><span class="p">]</span>
+<span class="n">available</span> <span class="o">=</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"forecasts"</span><span class="p">][</span><span class="s2">"valid"</span><span class="p">][</span><span class="s2">"solar_kw"</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>Omit <code class="docutils literal notranslate"><span class="pre">hours</span></code> for 24 hours or choose a shorter horizon in whole steps.
+Omit <code class="docutils literal notranslate"><span class="pre">forecast_observations</span></code> from both the schema and constructor to keep
+the original layout. To override a schema request, pass
+<code class="docutils literal notranslate"><span class="pre">forecast_observations={&quot;enabled&quot;:</span> <span class="pre">False}</span></code>. See
+<a class="reference internal" href="interfaces_flat_entity.html#optional-forecast-series"><span class="std std-ref">optional forecast series</span></a>
+for the available signals and information limits.</p>
+</section>
 <section id="softcps-3-1-0">
 <span id="softcps-310"></span><h2>SoftCPS 3.1.0<a class="headerlink" href="#softcps-3-1-0" title="Link to this heading"></a></h2>
 <p>Install <code class="docutils literal notranslate"><span class="pre">softcpsrecsimulator</span></code> and import <code class="docutils literal notranslate"><span class="pre">citylearn</span></code>. Existing controllers
