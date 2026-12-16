@@ -9,6 +9,15 @@ compatibilidade, alterações de contratos e âmbito da validação.
 
 Responsavel default por releases deste fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.2.1 — 2026-12-16
+
+As observações por entidade passam a incluir previsões causais com falhas
+conhecidas. Uma medição em falta afeta as estimativas que dependem dela.
+Uma falha de ligação interrompe a entrega ao local afetado. Um erro de
+tarifa comum conta uma vez por causa e entrega. Mantêm-se as restrições
+sobre falhas ocultas, previsões perfeitas e acesso direto à janela original.
+Consulte o [guia de migração](migration.md#softcps-321).
+
 ## v3.2.0 — 2026-12-14
 
 Os agentes podem pedir séries de consumo, produção solar e preços através

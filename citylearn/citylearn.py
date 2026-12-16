@@ -643,6 +643,7 @@ class CityLearnEnv(Environment, Env):
         if forecast_observations is None:
             forecast_observations = self.schema.get('forecast_observations')
         self._entity_service.forecasts = EntityForecasts.from_config(forecast_observations, self)
+        self._forecast_price_release_steps = None
 
         # set other class variables
         self.episode_time_steps = episode_time_steps
@@ -1064,6 +1065,19 @@ class CityLearnEnv(Environment, Env):
 
         return action_space
 
+    def set_forecast_price_release_steps(self, steps):
+        """Set the public tariff calendar on the absolute dataset clock for received windows.
+
+        One issue step per delivery. Prices themselves come from the site's own tariff.
+        Without this calendar, future prices use persistence.
+        """
+        if not self._robustness_service.enabled or self._entity_service.forecasts is None:
+            raise ValueError("A received forecast calendar requires robustness and entity windows")
+        releases = np.asarray(steps, dtype=float)
+        if releases.ndim != 1 or not np.isfinite(releases).all():
+            raise ValueError("Expected finite release steps on a one-dimensional calendar")
+        self._forecast_price_release_steps = releases.copy()
+
     def forecast_window(
         self, building_name: str, steps: int, *, method: str = "daily_persistence",
         price_release_steps=None, persistence_period_seconds: float = 86400,
@@ -1076,6 +1090,13 @@ class CityLearnEnv(Environment, Env):
         Disturbed scenarios require their own received observations.
         """
         check_forecast_access(self)
+        return self._forecast_window(
+            building_name, steps, method=method, price_release_steps=price_release_steps,
+            persistence_period_seconds=persistence_period_seconds,
+        )
+
+    def _forecast_window(self, building_name, steps, *, method="daily_persistence",
+                         price_release_steps=None, persistence_period_seconds=86400):
         building = next((b for b in self.buildings if b.name == building_name), None)
         if building is None:
             raise KeyError(f"Inactive or unknown building: {building_name}")
@@ -1106,7 +1127,15 @@ class CityLearnEnv(Environment, Env):
         is returned where each sublist is a list of 1 building's observation values and the sublist in the same order as `buildings`.
         """
         if self.interface == 'entity':
-            return self._robustness_service.apply_observations(self._entity_service.observation_payload())
+            robustness = self._robustness_service
+            payload = robustness.apply_observations(self._entity_service.observation_payload())
+            request = self._entity_service.forecasts
+            if robustness.enabled and request is not None:
+                from citylearn.internal.forecast_delivery import ForecastDelivery
+                if robustness.forecast_delivery is None:
+                    robustness.forecast_delivery = ForecastDelivery(self)
+                robustness.forecast_delivery.deliver(self, request, payload)
+            return payload
 
         if self._observations_cache is not None and self._observations_cache_time_step == self.time_step:
             return [list(row) for row in self._observations_cache]

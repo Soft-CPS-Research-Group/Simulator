@@ -188,6 +188,9 @@ def context(env, data_files):
     if env.interface == 'entity' and env._entity_service.forecasts is not None:
         # Keep perfect and causal inputs distinguishable without hashing the rolling arrays.
         observation['forecast_observations'] = env.entity_specs['forecasts']
+        clock = getattr(env, '_forecast_price_release_steps', None)
+        if clock is not None:
+            observation['forecast_price_release_sha256'] = digest(clock.tolist())
     snapshot = getattr(env, '_input_snapshot', None) or {}
     files = {name: file_key(name, row['path'], root) for name, row in snapshot.items()}
     tracker = env.episode_tracker

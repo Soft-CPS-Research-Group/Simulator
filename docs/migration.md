@@ -5,6 +5,17 @@ use the [developer guide](developer_guide.md) for a repository checkout.
 
 Portuguese version: [pt/migration.md](pt/migration.md).
 
+## SoftCPS 3.2.1
+
+Use the same `daily_persistence` entity request with known faults. Check
+`forecasts["valid"]` for each delivery. When the metadata flag
+`forecast_observations.disturbances_applied` is true, the window already
+includes the channel faults. Do not replay those faults or overwrite the
+received tariff. To supply an external price publication clock, call
+`env.set_forecast_price_release_steps(steps)` before resetting the episode.
+The array gives one absolute dataset issue step per delivery. Its digest
+is recorded in pairing evidence. No forecast file is needed for this mode.
+
 ## SoftCPS 3.2.0
 
 Existing configurations can keep using `env.forecast_window`. To receive

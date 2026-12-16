@@ -194,8 +194,20 @@ atual e estima os seguintes com o histórico. Por defeito, `method="daily_persis
 usa medições de consumo e produção solar já concluídas desde a admissão do edifício.
 Para ensaios com conhecimento perfeito, `method="actual_future"` permite ler os valores
 reais de consumo e produção solar dentro do episódio. As regras de publicação do preço
-mantêm-se. Os cenários com perturbações exigem previsões recebidas. O simulador não
-grava um arquivo de janelas em disco.
+mantêm-se.
+
+Com falhas conhecidas, `daily_persistence` usa as medições recebidas.
+Uma amostra em falta só invalida os valores estimados a partir dela.
+Um evento `missing` sobre todo o edifício no canal de comunicação ou
+com a categoria `site_offline` interrompe a entrega ao local durante a
+falha. Uma perturbação de previsão afeta o local, a variável e o horizonte
+indicados. Um erro de tarifa distrital aplica-se aos seus destinatários.
+Use o mesmo `cause_id` nas representações do mesmo erro para evitar
+duplicações. Uma falha de comando não bloqueia as previsões.
+`meta["forecast_observations"]["disturbances_applied"]` assinala a aplicação
+das perturbações. Continuam bloqueadas as previsões perfeitas e as janelas
+diretas com perturbações, assim como as janelas com falhas ocultas.
+O simulador não grava um arquivo de janelas em disco.
 
 ## Limites das observações
 

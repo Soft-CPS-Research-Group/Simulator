@@ -670,5 +670,7 @@ def snapshot_payload(entity: "CityLearnEntityInterfaceService", context: Observa
     if entity.forecasts is not None:
         # Point forecasts in forecast_config may use a different information set.
         meta["forecast_observations"] = entity.forecasts.metadata()
-        payload["forecasts"] = entity.forecasts.observe(env, entity._building_ids)
+        # With faults the window must be built after meter and communication events.
+        if not env._robustness_service.enabled:
+            payload["forecasts"] = entity.forecasts.observe(env, entity._building_ids)
     return payload

@@ -58,6 +58,8 @@ class RobustnessEvent:
     replacement_value: Optional[float]
     delay_steps: int
     order: int
+    cause_id: Optional[str] = None
+    category: Optional[str] = None
 
 
 class CityLearnRobustnessService:
@@ -188,6 +190,7 @@ class CityLearnRobustnessService:
         self._declared_target_validator = None
         self._observation_contract_cache = None
         self._observed_steps = set()
+        self.forecast_delivery = None
         self._max_delay_steps = 1
         self._configure()
 
@@ -283,6 +286,7 @@ class CityLearnRobustnessService:
         self._declared_target_validator = None
         self._observation_contract_cache = None
         self._observed_steps = set()
+        self.forecast_delivery = None
 
     def get_metadata(self) -> Mapping[str, Any]:
         from citylearn.internal.observation_contract import configuration
@@ -727,6 +731,8 @@ class CityLearnRobustnessService:
         col_start = frame["start_time_step"].tolist()
         col_end = frame["end_time_step"].tolist()
         col_mode = frame["mode"].tolist()
+        causes = frame["cause_id"].tolist() if "cause_id" in frame else [None] * n_rows
+        categories = frame["category"].tolist() if "category" in frame else [None] * n_rows
         col_domain = frame["event_domain"].tolist() if "event_domain" in frame.columns else [None] * n_rows
         col_delay = frame["delay_steps"].tolist() if "delay_steps" in frame.columns else [None] * n_rows
         col_value = frame["value"].tolist() if "value" in frame.columns else [None] * n_rows
@@ -837,6 +843,8 @@ class CityLearnRobustnessService:
                     replacement_value=repl_val,
                     delay_steps=delay_steps,
                     order=order,
+                    cause_id=None if self._parameter_missing(causes[order]) else str(causes[order]).strip(),
+                    category=None if self._parameter_missing(categories[order]) else str(categories[order]).strip(),
                 )
             )
 

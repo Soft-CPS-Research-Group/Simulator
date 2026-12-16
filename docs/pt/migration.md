@@ -6,6 +6,17 @@ usar uma cópia do repositório.
 
 Versão em inglês: [../migration.md](../migration.md).
 
+## SoftCPS 3.2.1
+
+Com falhas conhecidas, mantenha o pedido `daily_persistence`. Consulte
+`forecasts["valid"]` em cada entrega. Se `forecast_observations.disturbances_applied`
+for verdadeiro nos metadados, a janela já contém as perturbações. Evite
+reaplicar os erros ou substituir os preços recebidos. Para fornecer o
+calendário de publicação das tarifas, use `env.set_forecast_price_release_steps(steps)`
+antes do reset. O vetor indica o passo absoluto de publicação de cada
+tarifa. O manifesto regista o resumo criptográfico do calendário.
+Esta opção dispensa um ficheiro de previsões.
+
 ## SoftCPS 3.2.0
 
 As configurações existentes podem continuar a usar `env.forecast_window`.

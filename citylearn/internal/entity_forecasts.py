@@ -13,11 +13,11 @@ CONFIG_KEYS = frozenset({"enabled", "signals", "hours", "method"})
 _UNITS = {"non_shiftable_kw": "kW", "solar_kw": "kW", "price_per_kwh": "currency/kWh"}
 
 
-def check_forecast_access(env):
+def check_forecast_access(env, *, received=False):
     # Hidden-fault evaluations can also run without an active disturbance.
     robustness = env.schema.get("robustness") or {}
     contract = robustness.get("agent_observation_contract") or {}
-    if env._robustness_service.enabled or contract.get("mode") == "hidden_faults":
+    if (env._robustness_service.enabled and not received) or contract.get("mode") == "hidden_faults":
         raise ValueError("Forecast windows require undisturbed inputs without hidden_faults or a received forecast")
 
 
@@ -41,7 +41,7 @@ class EntityForecasts:
             return None
         if env.interface != "entity":
             raise ValueError("forecast_observations requires interface='entity'")
-        check_forecast_access(env)
+        check_forecast_access(env, received=config.get("method", "daily_persistence") == "daily_persistence")
         signals = config.get("signals")
         if (not isinstance(signals, (list, tuple)) or not signals
                 or any(not isinstance(s, str) or s not in _UNITS for s in signals)
@@ -86,7 +86,7 @@ class EntityForecasts:
             fields["published_price"] = spaces.Box(0, 1, shape, dtype=np.int8)
         return spaces.Dict(fields)
 
-    def observe(self, env, ids):
+    def observe(self, env, ids, *, received=None, price_clock=None):
         # Keep each snapshot independent, including across layout changes and resets.
         shape = (len(ids), self.steps)
         data = {name: np.zeros(shape, dtype=np.float32) for name in self.signals}
@@ -94,7 +94,10 @@ class EntityForecasts:
         if "price_per_kwh" in self.signals:
             data["published_price"] = np.empty(shape, dtype=np.int8)
         for row, name in enumerate(ids):
-            window = env.forecast_window(name, self.steps, method=self.method)
+            if received is None:
+                window = env.forecast_window(name, self.steps, method=self.method)
+            else:
+                window = received.for_site(env, name, self.steps, price_clock)
             for signal in self.signals:
                 values = getattr(window, signal)
                 available = np.isfinite(values)

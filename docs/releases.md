@@ -9,6 +9,15 @@ Portuguese version: [pt/releases.md](pt/releases.md).
 
 Default release owner for this fork: [@calofonseca](https://github.com/calofonseca).
 
+## v3.2.1 — 2026-12-16
+
+Entity observations support causal forecast windows with known faults.
+A missing reading affects the deliveries estimated from it. A site link
+outage masks that site's delivery. Shared tariff faults apply once per
+cause and delivery. Other sites and unrelated channels remain available.
+Hidden-fault runs, direct access to raw windows and perfect forecasts
+retain their restrictions. See [migration](migration.md#softcps-321).
+
 ## v3.2.0 — 2026-12-14
 
 Entity policies can now request selected demand, solar and tariff series
