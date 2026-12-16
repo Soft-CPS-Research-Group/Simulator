@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>citylearn.internal.comparison &mdash; SoftCPS REC Simulator 3.2.0 documentation</title>
+  <title>citylearn.internal.comparison &mdash; SoftCPS REC Simulator 3.2.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -17,7 +17,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=4f6ddb47"></script>
+      <script src="../../../_static/documentation_options.js?v=eb155f5e"></script>
       <script src="../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -148,7 +148,7 @@
   <p><span class="citylearn-version-switcher" hidden>Version:
   <select id="citylearn-version-select" data-release="true"
           aria-label="Documentation version" style="margin-right: 1em;"></select></span>
-  This is the documentation of CityLearn 3.2.0<span id="citylearn-version-badge"></span>. Use the version
+  This is the documentation of CityLearn 3.2.1<span id="citylearn-version-badge"></span>. Use the version
   selector or <strong>Other versions</strong> in the left sidebar to switch to an earlier release or to the
   development documentation (<code>dev</code>).</p>
 </div>
@@ -346,6 +346,9 @@
     <span class="k">if</span> <span class="n">env</span><span class="o">.</span><span class="n">interface</span> <span class="o">==</span> <span class="s1">'entity'</span> <span class="ow">and</span> <span class="n">env</span><span class="o">.</span><span class="n">_entity_service</span><span class="o">.</span><span class="n">forecasts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># Keep perfect and causal inputs distinguishable without hashing the rolling arrays.</span>
         <span class="n">observation</span><span class="p">[</span><span class="s1">'forecast_observations'</span><span class="p">]</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">entity_specs</span><span class="p">[</span><span class="s1">'forecasts'</span><span class="p">]</span>
+        <span class="n">clock</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="s1">'_forecast_price_release_steps'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">clock</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">observation</span><span class="p">[</span><span class="s1">'forecast_price_release_sha256'</span><span class="p">]</span> <span class="o">=</span> <span class="n">digest</span><span class="p">(</span><span class="n">clock</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
     <span class="n">snapshot</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="s1">'_input_snapshot'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
     <span class="n">files</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">file_key</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="s1">'path'</span><span class="p">],</span> <span class="n">root</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
     <span class="n">tracker</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">episode_tracker</span>

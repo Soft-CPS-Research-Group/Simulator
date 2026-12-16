@@ -186,8 +186,18 @@ with validity 0. For price requests, `published_price` distinguishes the current
 tariff from estimates. Without a release calendar the simulator uses past prices
 for future deliveries. The default `method="daily_persistence"` uses settled demand
 and PV since admission. Explicit `method="actual_future"` selects perfect demand
-and PV within the episode for benchmarks. It preserves tariff visibility. Disturbed
-scenarios require received observations. No rolling archive is written.
+and PV within the episode for benchmarks. It preserves tariff visibility.
+
+With known faults, `daily_persistence` uses the received meter samples.
+A missing sample masks only deliveries based on it. A building-wide
+`missing` event on the communication link or labelled `site_offline`
+masks that site's whole window during the outage. A forecast event
+affects the corresponding site, signal and lead. A district tariff
+event covers its receivers. Give aliases of a shared fault the same
+`cause_id` so they apply once. Action faults do not suppress forecasts.
+Affected windows set `meta["forecast_observations"]["disturbances_applied"]`.
+Perfect and raw on-demand windows remain unavailable with robustness,
+and hidden faults still exclude windows. No rolling archive is written.
 
 ## Observation Bounds
 
